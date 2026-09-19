@@ -10,6 +10,7 @@ Conditions:
 import json
 import logging
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -178,10 +179,20 @@ def _check_signals(code: str, name: str, market: str, df: pd.DataFrame) -> dict:
 
 def _get_stock_list() -> pd.DataFrame:
     """FDR에서 KOSPI + KOSDAQ 종목 목록 반환 (Code, Name, Market). 스팩 제외."""
-    kospi = fdr.StockListing("KOSPI")[["Code", "Name"]].copy()
-    kospi["Market"] = "KOSPI"
-    kosdaq = fdr.StockListing("KOSDAQ")[["Code", "Name"]].copy()
-    kosdaq["Market"] = "KOSDAQ"
+    for attempt in range(3):
+        try:
+            kospi = fdr.StockListing("KOSPI")[["Code", "Name"]].copy()
+            kospi["Market"] = "KOSPI"
+            kosdaq = fdr.StockListing("KOSDAQ")[["Code", "Name"]].copy()
+            kosdaq["Market"] = "KOSDAQ"
+            break
+        except Exception as e:
+            if attempt < 2:
+                logger.warning(f"종목 목록 로딩 실패 (시도 {attempt + 1}/3): {e} — 10초 후 재시도")
+                time.sleep(10)
+            else:
+                raise
+
     df = pd.concat([kospi, kosdaq], ignore_index=True)
     df["Code"] = df["Code"].astype(str).str.zfill(6)
     df["Name"] = df["Name"].fillna("(이름 없음)")
