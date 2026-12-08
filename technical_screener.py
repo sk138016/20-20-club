@@ -2,8 +2,8 @@
 Daily technical signal screener for KOSPI/KOSDAQ stocks.
 
 Conditions:
-  A. [Bandwidth15%이하, 상단터치]  — 일봉 BB(20) 밴드폭 ≤ 15% + 종가 ≥ 상단선
-  B. [포카라 80일 BB, 하방터치]   — 일봉 BB(80) 종가 ≤ 하단선
+  A. [Bandwidth15%이하]            — 일봉 BB(20) 밴드폭 ≤ 15%
+  B. [비활성]
   C. [RSI<30, MACD OSC 추세 전환] — 주봉 RSI(14) < 30 + MACD 오실레이터 2봉 연속 상승
 """
 
@@ -137,23 +137,15 @@ def _check_signals(code: str, name: str, market: str, df: pd.DataFrame) -> dict:
     close = df["Close"]
     signals = {}
 
-    # A. 일봉 BB(20) 밴드폭 ≤ 15% + 종가 ≥ 상단선
-    upper20, _, bw20 = _bb_last(close, BB_SHORT, BB_STD)
-    if bw20 is not None and bw20 <= BANDWIDTH_MAX and close.iloc[-1] >= upper20:
+    # A. 일봉 BB(20) 밴드폭 ≤ 15%
+    _, _, bw20 = _bb_last(close, BB_SHORT, BB_STD)
+    if bw20 is not None and bw20 <= BANDWIDTH_MAX:
         signals["A"] = {
             "bandwidth_pct": round(bw20 * 100, 2),
-            "upper_band": round(upper20, 0),
             "close": round(close.iloc[-1], 0),
         }
 
-    # B. 일봉 BB(80) 종가 ≤ 하단선
-    if len(close) >= BB_LONG:
-        _, lower80, _ = _bb_last(close, BB_LONG, BB_STD)
-        if lower80 is not None and close.iloc[-1] <= lower80:
-            signals["B"] = {
-                "lower_band": round(lower80, 0),
-                "close": round(close.iloc[-1], 0),
-            }
+    # B. 비활성
 
     # C. 주봉 RSI < 30 + MACD 오실레이터 2봉 연속 상승
     df_w = _to_weekly(df)

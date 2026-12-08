@@ -5,786 +5,944 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>20-20 Club Dashboard</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif; background: #f0f2f5; color: #222; }
-#layout { display: flex; min-height: 100vh; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:#f0f2f5;color:#222}
 
-/* ── Sidebar ── */
-#sidebar {
-  width: 210px; min-width: 210px;
-  background: #1a2035; color: #cdd6f4;
-  display: flex; flex-direction: column;
-  padding: 0;
-  box-shadow: 2px 0 8px rgba(0,0,0,0.18);
-  position: sticky; top: 0; height: 100vh;
-}
-.sidebar-logo {
-  padding: 22px 20px 20px;
-  font-size: 17px; font-weight: 800; letter-spacing: -0.5px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  color: #fff;
-}
-.sidebar-logo .highlight { color: #f9a825; }
-.sidebar-subtitle {
-  font-size: 10px; font-weight: 400; color: #7986a8;
-  margin-top: 3px; letter-spacing: 0.5px;
-}
-.nav-section { padding: 18px 0 8px; }
-.nav-label {
-  font-size: 10px; font-weight: 700; color: #4a5578;
-  padding: 0 20px 8px; letter-spacing: 1px; text-transform: uppercase;
-}
-.nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 11px 20px;
-  cursor: pointer;
-  border-left: 3px solid transparent;
-  transition: all 0.15s;
-  font-size: 13.5px; color: #9aa5c4;
-  user-select: none;
-}
-.nav-item:hover { background: rgba(255,255,255,0.05); color: #e2e8f0; }
-.nav-item.active {
-  border-left-color: #f9a825;
-  background: rgba(249,168,37,0.1);
-  color: #fbbf24; font-weight: 600;
-}
-.nav-item .icon { font-size: 15px; }
+/* ── Layout ─────────────────────────────────── */
+#layout{display:flex;min-height:100vh}
+#sidebar{display:none}
+#main{flex:1;padding:16px;padding-bottom:80px;overflow-x:auto}
+.page{display:none}
+.page.active{display:block}
 
-/* ── Main ── */
-#main { flex: 1; padding: 28px 32px; overflow-x: auto; }
-.page { display: none; }
-.page.active { display: block; }
+/* ── Bottom nav (mobile) ─────────────────────── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:#1a2035;display:flex;
+  border-top:1px solid rgba(255,255,255,.1);z-index:200
+}
+.bn-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:8px 2px;color:#9aa5c4;border:none;background:none;cursor:pointer;
+  font-size:10px;gap:2px
+}
+.bn-item .i{font-size:19px}
+.bn-item.active{color:#f9a825}
 
-/* ── Page header ── */
-.page-header {
-  display: flex; align-items: center; gap: 16px;
-  margin-bottom: 20px; flex-wrap: wrap;
+/* ── Desktop sidebar ─────────────────────────── */
+@media(min-width:768px){
+  #sidebar{
+    display:flex;flex-direction:column;width:210px;min-width:210px;
+    background:#1a2035;color:#cdd6f4;
+    box-shadow:2px 0 8px rgba(0,0,0,.18);
+    position:sticky;top:0;height:100vh
+  }
+  .bottom-nav{display:none}
+  #main{padding:28px 32px}
 }
-.page-title { font-size: 19px; font-weight: 800; color: #1a2035; }
-.date-selector {
-  display: flex; align-items: center; gap: 8px;
-  margin-left: auto;
+.sb-logo{padding:22px 20px 20px;font-size:17px;font-weight:800;border-bottom:1px solid rgba(255,255,255,.08);color:#fff}
+.sb-logo .hl{color:#f9a825}
+.sb-sub{font-size:10px;font-weight:400;color:#7986a8;margin-top:3px}
+.sb-sec{padding:18px 0 8px}
+.sb-lbl{font-size:10px;font-weight:700;color:#4a5578;padding:0 20px 8px;letter-spacing:1px;text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:11px 20px;
+  cursor:pointer;border-left:3px solid transparent;transition:all .15s;
+  font-size:13.5px;color:#9aa5c4;user-select:none
 }
-.date-selector label { font-size: 12px; color: #666; font-weight: 500; }
-select {
-  border: 1px solid #d1d5db; border-radius: 7px;
-  padding: 6px 12px; font-size: 12.5px;
-  background: white; cursor: pointer; color: #333;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-}
-select:focus { outline: none; border-color: #1a2035; }
+.nav-item:hover{background:rgba(255,255,255,.05);color:#e2e8f0}
+.nav-item.active{border-left-color:#f9a825;background:rgba(249,168,37,.1);color:#fbbf24;font-weight:600}
+.nav-item .ico{font-size:15px}
 
-/* ── Meta info ── */
-.meta-info {
-  font-size: 12px; color: #888; margin-bottom: 14px;
-  padding: 8px 14px; background: white; border-radius: 7px;
-  border: 1px solid #e5e7eb;
-  display: inline-flex; gap: 16px; flex-wrap: wrap;
-}
-.meta-item { display: flex; align-items: center; gap: 5px; }
-.meta-item .dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: #f9a825; display: inline-block;
-}
+/* ── Page header ─────────────────────────────── */
+.page-header{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-title{font-size:19px;font-weight:800;color:#1a2035}
 
-/* ── Section ── */
-.section { margin-bottom: 28px; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-.section-header {
-  padding: 11px 18px;
-  color: white; font-weight: 700;
-  font-size: 13.5px;
-  display: flex; align-items: center; gap: 8px;
+/* ── Cards / sections ────────────────────────── */
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:20px;overflow:hidden}
+.card-header{
+  padding:11px 18px;color:#fff;font-weight:700;font-size:13.5px;
+  display:flex;align-items:center;gap:8px
 }
-.section-header .count {
-  margin-left: auto; font-size: 12px; font-weight: 400;
-  background: rgba(255,255,255,0.18); padding: 1px 8px; border-radius: 10px;
+.card-header .cnt{margin-left:auto;font-size:12px;font-weight:400;background:rgba(255,255,255,.18);padding:1px 8px;border-radius:10px}
+.hdr-dark{background:linear-gradient(135deg,#1a2035,#2d3561)}
+.hdr-blue{background:linear-gradient(135deg,#0d47a1,#1976d2)}
+.hdr-green{background:linear-gradient(135deg,#1b5e20,#388e3c)}
+.hdr-red{background:linear-gradient(135deg,#b71c1c,#e53935)}
+.hdr-purple{background:linear-gradient(135deg,#4a148c,#7b1fa2)}
+.hdr-teal{background:linear-gradient(135deg,#004d40,#00796b)}
+.card-body{padding:16px}
+
+/* ── Nasdaq 마삼룰 card ───────────────────────── */
+.maru-card{padding:16px 18px}
+.maru-state{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.maru-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.maru-label{font-size:20px;font-weight:800}
+.maru-normal .maru-dot{background:#2e7d32}
+.maru-normal .maru-label{color:#2e7d32}
+.maru-buhwang .maru-dot{background:#c62828}
+.maru-buhwang .maru-label{color:#c62828}
+.maru-details{font-size:12.5px;color:#555;display:flex;flex-wrap:wrap;gap:12px}
+.maru-details span{display:flex;align-items:center;gap:4px}
+.maru-updated{font-size:11px;color:#aaa;margin-top:8px}
+.maru-neg-list{font-size:11px;color:#777;margin-top:6px}
+
+/* ── Sub-tabs ────────────────────────────────── */
+.sub-tab-bar{display:flex;gap:6px;padding:12px 16px 0;border-bottom:1px solid #f1f5f9}
+.sub-tab{
+  padding:7px 18px;border:1.5px solid #d1d5db;border-bottom:none;border-radius:7px 7px 0 0;
+  background:#f8fafc;cursor:pointer;font-size:12.5px;font-weight:600;color:#666;transition:all .15s
 }
-.hdr-kr  { background: linear-gradient(135deg, #1a2035 0%, #2d3561 100%); }
-.hdr-us  { background: linear-gradient(135deg, #b71c1c 0%, #e53935 100%); }
-.hdr-a   { background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%); }
-.hdr-b   { background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 100%); }
-.hdr-c   { background: linear-gradient(135deg, #1b5e20 0%, #388e3c 100%); }
+.sub-tab.active{background:#fff;color:#1a2035;border-color:#1a2035;border-bottom-color:#fff;position:relative;z-index:1}
+.sub-panel{display:none}
+.sub-panel.active{display:block}
 
-/* ── Band tabs ── */
-.band-tab-bar {
-  display: flex; gap: 6px; margin-bottom: 20px;
+/* ── Band tab bar ────────────────────────────── */
+.band-tab-bar{display:flex;gap:6px;margin-bottom:18px}
+.band-tab{
+  padding:8px 20px;border:1.5px solid #d1d5db;border-radius:7px;
+  background:#fff;cursor:pointer;font-size:12.5px;font-weight:600;color:#555;transition:all .15s
 }
-.band-tab-btn {
-  padding: 8px 22px; border: 1.5px solid #d1d5db; border-radius: 7px;
-  background: white; cursor: pointer; font-size: 13px; font-weight: 600;
-  color: #555; transition: all 0.15s; letter-spacing: -0.2px;
+.band-tab.active{background:#1a2035;color:#fff;border-color:#1a2035}
+
+/* ── Date selector ───────────────────────────── */
+.date-sel-wrap{display:flex;align-items:center;gap:8px;margin-left:auto}
+.date-sel-wrap label{font-size:12px;color:#666;font-weight:500}
+select{border:1px solid #d1d5db;border-radius:7px;padding:6px 12px;font-size:12.5px;background:#fff;cursor:pointer;color:#333}
+select:focus{outline:none;border-color:#1a2035}
+
+/* ── Tables ──────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8fafc;padding:9px 12px;text-align:left;font-weight:600;color:#475569;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+th.r{text-align:right}
+th.c{text-align:center}
+td{padding:8px 12px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbff}
+td.r{text-align:right}
+td.c{text-align:center}
+td.code{font-family:Consolas,Monaco,monospace;font-size:12px;color:#555}
+.v-red{font-weight:700;color:#c62828}
+.v-grn{font-weight:700;color:#2e7d32}
+.v-org{font-weight:700;color:#e65100}
+.v-muted{color:#bbb}
+.v-blue{font-weight:700;color:#1565c0}
+
+/* ── Badges ──────────────────────────────────── */
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;vertical-align:middle}
+.b-kospi{background:#1a73e8;color:#fff}
+.b-kosdaq{background:#34a853;color:#fff}
+.b-growth{background:#f9a825;color:#fff;margin-left:4px}
+.b-star{background:#c62828;color:#fff;margin-left:4px}
+.b-today{background:#2e7d32;color:#fff}
+.b-active{background:#c62828;color:#fff}
+
+/* ── Growth row ──────────────────────────────── */
+.r-growth td{background:#fffde7!important}
+tr.r-growth:hover td{background:#fff9c4!important}
+tr.r-growth td:first-child{border-left:3px solid #f9a825;padding-left:9px}
+
+/* ── Signal / drawdown cells ─────────────────── */
+.sig-cell{font-size:11.5px;line-height:1.5}
+.sig-date{color:#1565c0}
+.sig-cnt{color:#999;font-size:10.5px}
+.dd-cell{font-size:12px;font-weight:700}
+.dd-ok{color:#2e7d32}
+.dd-warn{color:#e65100}
+.dd-crit{color:#c62828}
+
+/* ── Watchlist management ────────────────────── */
+.wl-actions{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #f1f5f9}
+.btn{
+  padding:7px 14px;border-radius:7px;border:none;cursor:pointer;
+  font-size:12.5px;font-weight:600;transition:all .15s
 }
-.band-tab-btn.active { background: #1a2035; color: white; border-color: #1a2035; }
-.band-tab-btn:hover:not(.active) { background: #f1f5f9; color: #1a2035; }
+.btn-primary{background:#1a2035;color:#fff}
+.btn-primary:hover{background:#2d3561}
+.btn-outline{background:#fff;color:#1a2035;border:1.5px solid #d1d5db}
+.btn-outline:hover{background:#f8fafc}
+.btn-danger{background:#fff;color:#c62828;border:1.5px solid #c62828;padding:4px 10px;font-size:11.5px}
+.btn-sm{padding:4px 10px;font-size:11.5px}
+.wl-empty{padding:32px 16px;text-align:center;color:#999;font-size:13.5px}
 
-/* ── Table ── */
-.table-wrap { background: white; overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th {
-  background: #f8fafc; padding: 9px 14px;
-  text-align: left; font-weight: 600; color: #475569;
-  font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px;
-  border-bottom: 1px solid #e5e7eb; white-space: nowrap;
+/* ── Meta info ───────────────────────────────── */
+.meta-info{font-size:12px;color:#888;margin-bottom:14px;padding:8px 14px;background:#fff;border-radius:7px;border:1px solid #e5e7eb;display:inline-flex;gap:16px;flex-wrap:wrap}
+.meta-dot{width:6px;height:6px;border-radius:50%;background:#f9a825;display:inline-block}
+
+/* ── Status msg ──────────────────────────────── */
+.msg{padding:40px 24px;text-align:center;color:#9aa;font-size:14px;background:#fff}
+.msg.err{color:#c62828}
+.msg-hint{font-size:12px;color:#bbb;margin-top:6px}
+.td-sector{color:#555;font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+
+/* ── Modal ───────────────────────────────────── */
+.modal-backdrop{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+  z-index:300;align-items:center;justify-content:center
 }
-th.r { text-align: right; }
-th.c { text-align: center; }
-td { padding: 9px 14px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
-tr:last-child td { border-bottom: none; }
-tr:hover td { background: #fafbff; }
-
-td.r { text-align: right; }
-td.c { text-align: center; }
-td.code { font-family: "Consolas", "Monaco", monospace; font-size: 12px; color: #555; }
-.v-red  { font-weight: 700; color: #c62828; }
-.v-grn  { font-weight: 700; color: #2e7d32; }
-.v-org  { font-weight: 700; color: #e65100; }
-.v-muted { color: #bbb; }
-
-/* ── Badges ── */
-.badge {
-  display: inline-block; padding: 1px 7px; border-radius: 10px;
-  font-size: 10px; font-weight: 700; vertical-align: middle;
+.modal-backdrop.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:90%;max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:12px;color:#1a2035}
+.modal p{font-size:13px;color:#555;margin-bottom:10px;line-height:1.6}
+.modal input[type=text],.modal input[type=password]{
+  width:100%;padding:9px 12px;border:1.5px solid #d1d5db;border-radius:7px;font-size:13px;margin-bottom:8px
 }
-.b-kospi  { background: #1a73e8; color: white; }
-.b-kosdaq { background: #34a853; color: white; }
-.b-growth { background: #f9a825; color: white; margin-left: 5px; }
-.b-star   { background: #c62828; color: white; margin-left: 5px; }
-.b-us     { background: #c62828; color: white; }
-
-/* ── Growth row ── */
-.r-growth td { background: #fffde7 !important; }
-tr.r-growth:hover td { background: #fff9c4 !important; }
-tr.r-growth td:first-child { border-left: 3px solid #f9a825; padding-left: 11px; }
-
-/* ── Status messages ── */
-.msg { padding: 52px 24px; text-align: center; color: #9aa; font-size: 14px; background: white; }
-.msg.err { color: #c62828; }
-.msg .hint { font-size: 12px; color: #bbb; margin-top: 6px; }
-
-/* ── Sector cell ── */
-.td-sector { color: #555; font-size: 12px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.modal input:focus{outline:none;border-color:#1a2035}
+.modal-actions{display:flex;gap:8px;margin-top:12px}
+.modal-note{font-size:11.5px;color:#e65100;padding:8px 10px;background:#fff3e0;border-radius:6px;margin-bottom:10px}
+.modal-link{font-size:12px;color:#1565c0;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
 <div id="layout">
-  <!-- Sidebar -->
-  <div id="sidebar">
-    <div class="sidebar-logo">
-      20<span class="highlight">-</span>20 Club
-      <div class="sidebar-subtitle">STOCK SCREENER</div>
-    </div>
-    <div class="nav-section">
-      <div class="nav-label">메뉴</div>
-      <div class="nav-item active" data-tab="club">
-        <span class="icon">📊</span> 20-20 Club
-      </div>
-      <div class="nav-item" data-tab="margin">
-        <span class="icon">📐</span> 한국 마진
-      </div>
-      <div class="nav-item" data-tab="us">
-        <span class="icon">🇺🇸</span> 미국 20-20
-      </div>
-      <div class="nav-item" data-tab="signals">
-        <span class="icon">📈</span> 기술적 신호
-      </div>
+
+<!-- ── Desktop Sidebar ───────────────────────── -->
+<div id="sidebar">
+  <div class="sb-logo">20<span class="hl">-</span>20 Club<div class="sb-sub">STOCK SCREENER</div></div>
+  <div class="sb-sec">
+    <div class="sb-lbl">메뉴</div>
+    <div class="nav-item active" data-tab="watchlist"><span class="ico">⭐</span> 관심종목</div>
+    <div class="nav-item" data-tab="kr20"><span class="ico">🇰🇷</span> 한국 20-20</div>
+    <div class="nav-item" data-tab="us20"><span class="ico">🇺🇸</span> 미국 20-20</div>
+    <div class="nav-item" data-tab="signals"><span class="ico">📈</span> 기술적 신호</div>
+  </div>
+</div>
+
+<!-- ── Main ──────────────────────────────────── -->
+<div id="main">
+
+<!-- Tab 1: 관심종목 -->
+<div id="page-watchlist" class="page active">
+  <div class="page-header"><div class="page-title">⭐ 관심종목</div></div>
+
+  <!-- 나스닥 마삼룰 -->
+  <div class="card">
+    <div class="card-header hdr-dark">📊 나스닥 마삼룰</div>
+    <div class="maru-card" id="maru-content">
+      <div class="v-muted" style="font-size:13px">데이터 로딩 중...</div>
     </div>
   </div>
 
-  <!-- Main -->
-  <div id="main">
-
-    <!-- 20-20 Club page -->
-    <div id="page-club" class="page active">
-      <div class="page-header">
-        <div class="page-title">📊 20-20 Club</div>
-        <div class="date-selector">
-          <label>분기 선택:</label>
-          <select id="club-date-select"><option>불러오는 중...</option></select>
-        </div>
-      </div>
-      <div id="club-content"><div class="msg">데이터 로딩 중...</div></div>
+  <!-- 관심종목 관리 -->
+  <div class="card">
+    <div class="card-header hdr-teal">
+      ⭐ 관심종목 관리
+      <button class="btn btn-outline btn-sm" id="btn-open-pat" style="margin-left:auto;font-size:11px;padding:3px 10px;color:#fff;background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3)">🔑 GitHub 연동</button>
     </div>
-
-    <!-- 한국 마진 구간별 page -->
-    <div id="page-margin" class="page">
-      <div class="page-header">
-        <div class="page-title">📐 한국 마진 구간별</div>
-        <div class="date-selector">
-          <label>분기 선택:</label>
-          <select id="margin-date-select"><option>불러오는 중...</option></select>
-        </div>
-      </div>
-      <div class="band-tab-bar">
-        <button class="band-tab-btn kr-band-tab-btn active" data-band="high">40% 이상</button>
-        <button class="band-tab-btn kr-band-tab-btn" data-band="mid">30~40%</button>
-        <button class="band-tab-btn kr-band-tab-btn" data-band="low">20~30%</button>
-      </div>
-      <div id="margin-content"><div class="msg">데이터 로딩 중...</div></div>
+    <div class="sub-tab-bar">
+      <button class="sub-tab active" data-wl="kr">🇰🇷 한국</button>
+      <button class="sub-tab" data-wl="us">🇺🇸 미국</button>
     </div>
-
-    <!-- 미국 20-20 page -->
-    <div id="page-us" class="page">
-      <div class="page-header">
-        <div class="page-title">🇺🇸 미국 20-20 (S&amp;P 500)</div>
-        <div class="date-selector">
-          <label>분기 선택:</label>
-          <select id="us-date-select"><option>불러오는 중...</option></select>
-        </div>
+    <div class="sub-panel active" id="wl-panel-kr">
+      <div class="wl-actions">
+        <span style="font-size:12px;color:#666">한국 관심종목</span>
+        <button class="btn btn-primary btn-sm" id="btn-add-kr">+ 추가</button>
       </div>
-      <div class="band-tab-bar">
-        <button class="band-tab-btn us-band-tab-btn active" data-band="high">40% 이상</button>
-        <button class="band-tab-btn us-band-tab-btn" data-band="mid">30~40%</button>
-        <button class="band-tab-btn us-band-tab-btn" data-band="low">20~30%</button>
-      </div>
-      <div id="us-content"><div class="msg">데이터 로딩 중...</div></div>
+      <div id="wl-table-kr"></div>
     </div>
-
-    <!-- 기술적 신호 page -->
-    <div id="page-signals" class="page">
-      <div class="page-header">
-        <div class="page-title">📈 기술적 신호</div>
-        <div class="date-selector">
-          <label>날짜 선택:</label>
-          <select id="signals-date-select"><option>불러오는 중...</option></select>
-        </div>
+    <div class="sub-panel" id="wl-panel-us">
+      <div class="wl-actions">
+        <span style="font-size:12px;color:#666">미국 관심종목</span>
+        <button class="btn btn-primary btn-sm" id="btn-add-us">+ 추가</button>
       </div>
-      <div id="signals-content"><div class="msg">날짜를 선택하면 신호가 표시됩니다.</div></div>
+      <div id="wl-table-us"></div>
     </div>
+  </div>
 
+  <!-- 기술적 신호 트래킹 -->
+  <div class="card">
+    <div class="card-header hdr-blue">📈 기술적 신호 트래킹</div>
+    <div class="sub-tab-bar">
+      <button class="sub-tab active" data-sig="kr">🇰🇷 한국</button>
+      <button class="sub-tab" data-sig="us">🇺🇸 미국</button>
+    </div>
+    <div class="sub-panel active" id="sig-panel-kr">
+      <div class="tbl-wrap" id="sig-table-kr"><div class="msg" style="font-size:13px">관심종목을 추가 후 GitHub Actions 실행 시 신호 데이터가 표시됩니다.</div></div>
+    </div>
+    <div class="sub-panel" id="sig-panel-us">
+      <div class="tbl-wrap" id="sig-table-us"><div class="msg" style="font-size:13px">관심종목을 추가 후 GitHub Actions 실행 시 신호 데이터가 표시됩니다.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab 2: 한국 20-20 -->
+<div id="page-kr20" class="page">
+  <div class="page-header">
+    <div class="page-title">🇰🇷 한국 20-20 Club</div>
+    <div class="date-sel-wrap">
+      <label>분기:</label>
+      <select id="kr20-date-sel"><option>로딩 중...</option></select>
+    </div>
+  </div>
+  <div class="band-tab-bar">
+    <button class="band-tab active kr20-band" data-band="high">40% 이상</button>
+    <button class="band-tab kr20-band" data-band="mid">30~40%</button>
+    <button class="band-tab kr20-band" data-band="low">20~30%</button>
+  </div>
+  <div id="kr20-content"><div class="msg">데이터 로딩 중...</div></div>
+</div>
+
+<!-- Tab 3: 미국 20-20 -->
+<div id="page-us20" class="page">
+  <div class="page-header">
+    <div class="page-title">🇺🇸 미국 20-20 Club (S&amp;P 500)</div>
+    <div class="date-sel-wrap">
+      <label>분기:</label>
+      <select id="us20-date-sel"><option>로딩 중...</option></select>
+    </div>
+  </div>
+  <div class="band-tab-bar">
+    <button class="band-tab active us20-band" data-band="high">40% 이상</button>
+    <button class="band-tab us20-band" data-band="mid">30~40%</button>
+    <button class="band-tab us20-band" data-band="low">20~30%</button>
+  </div>
+  <div id="us20-content"><div class="msg">데이터 로딩 중...</div></div>
+</div>
+
+<!-- Tab 4: 기술적 신호 (20-20 Club) -->
+<div id="page-signals" class="page">
+  <div class="page-header"><div class="page-title">📈 기술적 신호 — 20-20 Club</div></div>
+  <div id="club-sig-content"><div class="msg">데이터 로딩 중...</div></div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- ── Bottom nav (mobile) ─────────────────────── -->
+<nav class="bottom-nav">
+  <button class="bn-item active" data-tab="watchlist"><span class="i">⭐</span>관심종목</button>
+  <button class="bn-item" data-tab="kr20"><span class="i">🇰🇷</span>한국</button>
+  <button class="bn-item" data-tab="us20"><span class="i">🇺🇸</span>미국</button>
+  <button class="bn-item" data-tab="signals"><span class="i">📈</span>신호</button>
+</nav>
+
+<!-- ── Modals ─────────────────────────────────── -->
+<!-- GitHub PAT modal -->
+<div class="modal-backdrop" id="modal-pat">
+  <div class="modal">
+    <h3>🔑 GitHub 연동 설정</h3>
+    <p>관심종목을 편집하려면 GitHub Personal Access Token (PAT)이 필요합니다.<br>
+    발급: <span class="modal-link" onclick="window.open('https://github.com/settings/tokens/new?scopes=public_repo','_blank')">GitHub Settings → Developer Settings → PATs → Tokens (classic)</span></p>
+    <p style="font-size:12px;color:#777">필요 권한: <code>public_repo</code> (공개 저장소)</p>
+    <div class="modal-note">⚠️ 토큰은 이 기기의 브라우저에만 저장됩니다. 타인과 기기를 공유하지 마세요.</div>
+    <input type="password" id="input-pat" placeholder="github_pat_..." />
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="btn-save-pat">저장</button>
+      <button class="btn btn-outline" id="btn-clear-pat">삭제</button>
+      <button class="btn btn-outline" id="btn-close-pat">취소</button>
+    </div>
+    <div id="pat-status" style="font-size:12px;margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- Add KR stock modal -->
+<div class="modal-backdrop" id="modal-add-kr">
+  <div class="modal">
+    <h3>🇰🇷 한국 관심종목 추가</h3>
+    <input type="text" id="add-kr-code" placeholder="종목코드 (예: 005930)" maxlength="6" />
+    <input type="text" id="add-kr-name" placeholder="종목명 (예: 삼성전자)" />
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="btn-confirm-add-kr">추가</button>
+      <button class="btn btn-outline" id="btn-close-add-kr">취소</button>
+    </div>
+    <div id="add-kr-status" style="font-size:12px;margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- Add US stock modal -->
+<div class="modal-backdrop" id="modal-add-us">
+  <div class="modal">
+    <h3>🇺🇸 미국 관심종목 추가</h3>
+    <input type="text" id="add-us-ticker" placeholder="티커 (예: AAPL)" style="text-transform:uppercase" />
+    <input type="text" id="add-us-name" placeholder="종목명 (예: Apple Inc.)" />
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="btn-confirm-add-us">추가</button>
+      <button class="btn btn-outline" id="btn-close-add-us">취소</button>
+    </div>
+    <div id="add-us-status" style="font-size:12px;margin-top:8px"></div>
   </div>
 </div>
 
 <script>
-// ── Tab navigation ──────────────────────────────────────────────
-document.querySelectorAll('.nav-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    item.classList.add('active');
-    document.getElementById('page-' + item.dataset.tab).classList.add('active');
-  });
-});
-
-// ── Helpers ─────────────────────────────────────────────────────
-async function fetchJSON(url) {
-  const res = await fetch(url + '?t=' + Date.now());
-  if (!res.ok) throw new Error(res.status);
-  return res.json();
-}
-
-function pct(v, cls='') {
-  if (v == null) return '<span class="v-muted">-</span>';
-  return `<span class="${cls}">${Number(v).toFixed(1)}%</span>`;
-}
-
-function num(v) {
-  if (v == null) return '<span class="v-muted">-</span>';
-  return Number(v).toLocaleString();
-}
-
+// ── Constants ────────────────────────────────
+const GH_OWNER = 'sk138016';
+const GH_REPO = '20-20-club';
+const WL_PATH = 'docs/data/watchlist.json';
 const BANDS = {
-  high: { label: '40% 이상', min: 40,  max: Infinity },
-  mid:  { label: '30~40%',  min: 30,  max: 40  },
-  low:  { label: '20~30%',  min: 20,  max: 30  },
+  high:{label:'40% 이상',min:40,max:Infinity},
+  mid:{label:'30~40%',min:30,max:40},
+  low:{label:'20~30%',min:20,max:30}
 };
 
-// ── 20-20 CLUB ──────────────────────────────────────────────────
-let clubLoaded = false;
-
-async function initClub() {
-  if (clubLoaded) return;
-  clubLoaded = true;
-  const el = document.getElementById('club-content');
-  try {
-    const index = await fetchJSON('./data/club/index.json');
-    const dates = index.dates || [];
-    const sel = document.getElementById('club-date-select');
-    if (dates.length === 0) {
-      sel.innerHTML = '<option>데이터 없음</option>';
-      el.innerHTML = '<div class="msg">아직 데이터가 없습니다.<div class="hint">분기 스크리닝 실행 후 표시됩니다.</div></div>';
-      return;
-    }
-    sel.innerHTML = dates.map((d, i) =>
-      `<option value="${d}">${d}${i === 0 ? ' (최신)' : ''}</option>`
-    ).join('');
-    sel.addEventListener('change', () => loadClub(sel.value));
-    await loadClub(dates[0]);
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.<div class="hint">분기 스크리닝 실행 후 표시됩니다.</div></div>';
-  }
+// ── Helpers ──────────────────────────────────
+async function fetchJSON(url){
+  const r=await fetch(url+'?t='+Date.now());
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
 }
-
-async function loadClub(date) {
-  const el = document.getElementById('club-content');
-  el.innerHTML = '<div class="msg">로딩 중...</div>';
-  try {
-    const data = await fetchJSON(`./data/club/${date}.json`);
-    el.innerHTML = renderClub(data);
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.</div>';
-  }
+function pct(v,cls=''){
+  if(v==null)return '<span class="v-muted">—</span>';
+  return `<span class="${cls}">${Number(v).toFixed(1)}%</span>`;
 }
-
-function renderClub(data) {
-  const { updated_at, bsns_year, kr = [], us = [] } = data;
-  let html = `
-    <div class="meta-info">
-      <span class="meta-item"><span class="dot"></span>업데이트: ${updated_at}</span>
-      <span class="meta-item"><span class="dot"></span>기준: ${bsns_year}년 DART 사업보고서</span>
-      <span class="meta-item"><span class="dot"></span>기준: 영업이익률 ≥ 20% &amp; ROE ≥ 20%</span>
-    </div>`;
-
-  // KR section
-  html += `
-  <div class="section">
-    <div class="section-header hdr-kr">
-      🇰🇷 한국 (KOSPI + KOSDAQ) — 영업이익률 순
-      <span class="count">${kr.length}개 선별</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th class="c">#</th>
-        <th>종목코드</th>
-        <th>종목명</th>
-        <th class="c">시장</th>
-        <th>섹터</th>
-        <th class="r">영업이익률</th>
-        <th class="r">ROE</th>
-        <th class="r">매출 CAGR</th>
-        <th class="c">기준연도</th>
-      </tr></thead>
-      <tbody>`;
-
-  if (kr.length === 0) {
-    html += '<tr><td colspan="9" class="msg">기준을 충족하는 기업이 없습니다.</td></tr>';
-  } else {
-    kr.forEach(r => {
-      const mkt = r.market === 'KOSPI'
-        ? '<span class="badge b-kospi">KOSPI</span>'
-        : '<span class="badge b-kosdaq">KOSDAQ</span>';
-      const grow = r.growth_flag ? '<span class="badge b-growth">고성장</span>' : '';
-      const cagrCls = r.growth_flag ? 'v-org' : '';
-      const sector = r.sector || '—';
-      html += `<tr class="${r.growth_flag ? 'r-growth' : ''}">
-        <td class="c" style="color:#aaa;font-weight:700">${r.rank}</td>
-        <td class="code">${r.stock_code}</td>
-        <td><strong>${r.corp_name}</strong>${grow}</td>
-        <td class="c">${mkt}</td>
-        <td class="td-sector">${sector}</td>
-        <td class="r">${pct(r.op_margin, 'v-red')}</td>
-        <td class="r">${pct(r.roe, 'v-grn')}</td>
-        <td class="r">${pct(r.rev_cagr, cagrCls)}</td>
-        <td class="c" style="color:#777">${r.base_year}</td>
-      </tr>`;
-    });
-  }
-  html += '</tbody></table></div></div>';
-
-  // US section (overview)
-  html += `
-  <div class="section">
-    <div class="section-header hdr-us">
-      🇺🇸 미국 (S&amp;P 500) — TTM 기준 · 영업이익률 순
-      <span class="count">${us.length}개 선별</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th class="c">#</th>
-        <th>티커</th>
-        <th>종목명</th>
-        <th>섹터</th>
-        <th class="r">영업이익률</th>
-        <th class="r">ROE</th>
-        <th class="r">매출 CAGR</th>
-      </tr></thead>
-      <tbody>`;
-
-  if (us.length === 0) {
-    html += '<tr><td colspan="7" class="msg">기준을 충족하는 기업이 없습니다.</td></tr>';
-  } else {
-    us.forEach(r => {
-      const grow = r.growth_flag ? '<span class="badge b-growth">고성장</span>' : '';
-      const cagrCls = r.growth_flag ? 'v-org' : '';
-      html += `<tr class="${r.growth_flag ? 'r-growth' : ''}">
-        <td class="c" style="color:#aaa;font-weight:700">${r.rank}</td>
-        <td class="code" style="font-weight:700;color:#c62828">${r.symbol}</td>
-        <td><strong>${r.corp_name}</strong>${grow}</td>
-        <td class="td-sector">${r.sector || '—'}</td>
-        <td class="r">${pct(r.op_margin, 'v-red')}</td>
-        <td class="r">${pct(r.roe, 'v-grn')}</td>
-        <td class="r">${pct(r.rev_cagr, cagrCls)}</td>
-      </tr>`;
-    });
-  }
-  html += '</tbody></table></div></div>';
-
-  return html;
+function num(v){
+  if(v==null)return '<span class="v-muted">—</span>';
+  return Number(v).toLocaleString();
 }
-
-// ── 기술적 신호 ──────────────────────────────────────────────────
-let signalsLoaded = false;
-
-async function initSignals() {
-  if (signalsLoaded) return;
-  signalsLoaded = true;
-  const el = document.getElementById('signals-content');
-  try {
-    const index = await fetchJSON('./data/signals/index.json');
-    const dates = index.dates || [];
-    const sel = document.getElementById('signals-date-select');
-    if (dates.length === 0) {
-      sel.innerHTML = '<option>데이터 없음</option>';
-      el.innerHTML = '<div class="msg">아직 신호 기록이 없습니다.<div class="hint">첫 신호 발생 후 표시됩니다.</div></div>';
-      return;
-    }
-    sel.innerHTML = dates.map((d, i) =>
-      `<option value="${d}">${d}${i === 0 ? ' (최신)' : ''}</option>`
-    ).join('');
-    sel.addEventListener('change', () => loadSignals(sel.value));
-    await loadSignals(dates[0]);
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.<div class="hint">첫 신호 발생 후 표시됩니다.</div></div>';
-  }
+function fmt(d){
+  if(!d)return '—';
+  return d.slice(5); // MM-DD from YYYY-MM-DD
 }
+function today(){return new Date().toISOString().slice(0,10)}
 
-async function loadSignals(date) {
-  const el = document.getElementById('signals-content');
-  el.innerHTML = '<div class="msg">로딩 중...</div>';
-  try {
-    const data = await fetchJSON(`./data/signals/${date}.json`);
-    el.innerHTML = renderSignals(data);
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.</div>';
-  }
+// ── Tab navigation ───────────────────────────
+function switchTab(id){
+  document.querySelectorAll('.nav-item,.bn-item').forEach(el=>{
+    el.classList.toggle('active',el.dataset.tab===id);
+  });
+  document.querySelectorAll('.page').forEach(p=>{
+    p.classList.toggle('active',p.id==='page-'+id);
+  });
+  if(id==='kr20'&&!kr20Loaded)initKr20();
+  if(id==='us20'&&!us20Loaded)initUs20();
+  if(id==='signals'&&!clubSigLoaded)initClubSignals();
 }
+document.querySelectorAll('.nav-item,.bn-item').forEach(el=>{
+  el.addEventListener('click',()=>switchTab(el.dataset.tab));
+});
 
-function signalRow(s, type) {
-  const star = s.is_2020_club ? '<span class="badge b-star">★ 20-20</span>' : '';
-  const mkt  = s.market === 'KOSPI'
-    ? '<span class="badge b-kospi">KOSPI</span>'
-    : '<span class="badge b-kosdaq">KOSDAQ</span>';
-
-  let extra = '';
-  if (type === 'A') {
-    extra = `
-      <td class="r v-org">${s.bandwidth_pct}%</td>
-      <td class="r" style="color:#555">${num(s.upper_band)}</td>
-      <td class="r" style="font-weight:600">${num(s.close)}</td>`;
-  } else if (type === 'B') {
-    extra = `
-      <td class="r" style="color:#555">${num(s.lower_band)}</td>
-      <td class="r" style="font-weight:600">${num(s.close)}</td>`;
-  } else if (type === 'C') {
-    extra = `
-      <td class="r v-red">${s.rsi}</td>
-      <td class="r" style="color:#555">${s.macd_hist}</td>
-      <td class="r" style="font-weight:600">${num(s.close)}</td>`;
-  }
-
-  return `<tr>
-    <td class="code">${s.code}</td>
-    <td><strong>${s.name}</strong>${star}</td>
-    <td class="c">${mkt}</td>
-    ${extra}
-  </tr>`;
-}
-
-function renderSignals(data) {
-  const { scan_date, club_updated, A = [], B = [], C = [] } = data;
-
-  let html = `
-    <div class="meta-info">
-      <span class="meta-item"><span class="dot"></span>스캔: ${scan_date}</span>
-      <span class="meta-item"><span class="dot"></span>20-20 Club 기준일: ${club_updated}</span>
-    </div>`;
-
-  // Signal A
-  html += `
-  <div class="section">
-    <div class="section-header hdr-a">
-      A. Bandwidth 15% 이하 + 상단 터치 (일봉 BB 20)
-      <span class="count">${A.length}개</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th>종목코드</th><th>종목명</th><th class="c">시장</th>
-        <th class="r">밴드폭</th><th class="r">상단선</th><th class="r">종가</th>
-      </tr></thead>
-      <tbody>`;
-  if (A.length === 0) html += '<tr><td colspan="6" class="msg">해당 종목 없음</td></tr>';
-  else A.forEach(s => { html += signalRow(s, 'A'); });
-  html += '</tbody></table></div></div>';
-
-  // Signal B
-  html += `
-  <div class="section">
-    <div class="section-header hdr-b">
-      B. 포카라 80일 BB 하방 터치 (일봉 BB 80)
-      <span class="count">${B.length}개</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th>종목코드</th><th>종목명</th><th class="c">시장</th>
-        <th class="r">하단선</th><th class="r">종가</th>
-      </tr></thead>
-      <tbody>`;
-  if (B.length === 0) html += '<tr><td colspan="5" class="msg">해당 종목 없음</td></tr>';
-  else B.forEach(s => { html += signalRow(s, 'B'); });
-  html += '</tbody></table></div></div>';
-
-  // Signal C
-  html += `
-  <div class="section">
-    <div class="section-header hdr-c">
-      C. 주봉 RSI &lt; 30 + MACD 오실레이터 추세 전환
-      <span class="count">${C.length}개</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th>종목코드</th><th>종목명</th><th class="c">시장</th>
-        <th class="r">RSI (주봉)</th><th class="r">MACD Hist</th><th class="r">종가</th>
-      </tr></thead>
-      <tbody>`;
-  if (C.length === 0) html += '<tr><td colspan="6" class="msg">해당 종목 없음</td></tr>';
-  else C.forEach(s => { html += signalRow(s, 'C'); });
-  html += '</tbody></table></div></div>';
-
-  return html;
-}
-
-// ── 한국 마진 구간별 ─────────────────────────────────────────────
-let marginLoaded = false;
-let marginData = null;
-let currentBandKr = 'high';
-
-async function initMargin() {
-  if (marginLoaded) return;
-  marginLoaded = true;
-  const el = document.getElementById('margin-content');
-  try {
-    const index = await fetchJSON('./data/club/index.json');
-    const dates = index.dates || [];
-    const sel = document.getElementById('margin-date-select');
-    if (dates.length === 0) {
-      sel.innerHTML = '<option>데이터 없음</option>';
-      el.innerHTML = '<div class="msg">아직 데이터가 없습니다.<div class="hint">분기 스크리닝 실행 후 표시됩니다.</div></div>';
-      return;
-    }
-    sel.innerHTML = dates.map((d, i) =>
-      `<option value="${d}">${d}${i === 0 ? ' (최신)' : ''}</option>`
-    ).join('');
-    sel.addEventListener('change', async () => {
-      await loadMarginData(sel.value);
-      renderMarginBand();
-    });
-    await loadMarginData(dates[0]);
-    renderMarginBand();
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.</div>';
-  }
-}
-
-async function loadMarginData(date) {
-  const el = document.getElementById('margin-content');
-  el.innerHTML = '<div class="msg">로딩 중...</div>';
-  try {
-    marginData = await fetchJSON(`./data/club/${date}.json`);
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.</div>';
-    marginData = null;
-  }
-}
-
-function renderMarginBand() {
-  const el = document.getElementById('margin-content');
-  if (!marginData) return;
-
-  const { updated_at, bsns_year, kr = [] } = marginData;
-  const band = BANDS[currentBandKr];
-  const filtered = kr
-    .filter(r => r.op_margin != null && r.op_margin >= band.min && r.op_margin < band.max)
-    .sort((a, b) => b.op_margin - a.op_margin);
-
-  let html = `
-    <div class="meta-info">
-      <span class="meta-item"><span class="dot"></span>업데이트: ${updated_at}</span>
-      <span class="meta-item"><span class="dot"></span>기준: ${bsns_year}년 DART 사업보고서</span>
-      <span class="meta-item"><span class="dot"></span>영업이익률 ${band.label} &amp; ROE ≥ 20%</span>
-    </div>`;
-
-  html += `
-  <div class="section">
-    <div class="section-header hdr-kr">
-      🇰🇷 KOSPI + KOSDAQ — ${band.label}
-      <span class="count">${filtered.length}개 선별</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th class="c">#</th>
-        <th>종목코드</th>
-        <th>종목명</th>
-        <th class="c">시장</th>
-        <th>섹터</th>
-        <th class="r">영업이익률</th>
-        <th class="r">ROE</th>
-        <th class="r">매출 CAGR</th>
-        <th class="c">기준연도</th>
-      </tr></thead>
-      <tbody>`;
-
-  if (filtered.length === 0) {
-    html += '<tr><td colspan="9" class="msg">해당 구간에 종목이 없습니다.</td></tr>';
-  } else {
-    filtered.forEach((r, i) => {
-      const mkt = r.market === 'KOSPI'
-        ? '<span class="badge b-kospi">KOSPI</span>'
-        : '<span class="badge b-kosdaq">KOSDAQ</span>';
-      const grow = r.growth_flag ? '<span class="badge b-growth">고성장</span>' : '';
-      const cagrCls = r.growth_flag ? 'v-org' : '';
-      const sector = r.sector || '—';
-      html += `<tr class="${r.growth_flag ? 'r-growth' : ''}">
-        <td class="c" style="color:#aaa;font-weight:700">${i + 1}</td>
-        <td class="code">${r.stock_code}</td>
-        <td><strong>${r.corp_name}</strong>${grow}</td>
-        <td class="c">${mkt}</td>
-        <td class="td-sector">${sector}</td>
-        <td class="r">${pct(r.op_margin, 'v-red')}</td>
-        <td class="r">${pct(r.roe, 'v-grn')}</td>
-        <td class="r">${pct(r.rev_cagr, cagrCls)}</td>
-        <td class="c" style="color:#777">${r.base_year}</td>
-      </tr>`;
-    });
-  }
-  html += '</tbody></table></div></div>';
-  el.innerHTML = html;
-}
-
-// KR band tab switching
-document.querySelectorAll('.kr-band-tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.kr-band-tab-btn').forEach(b => b.classList.remove('active'));
+// Sub-tabs (관심종목 관리)
+document.querySelectorAll('.sub-tab[data-wl]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.sub-tab[data-wl]').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
-    currentBandKr = btn.dataset.band;
-    if (marginData) renderMarginBand();
+    const id=btn.dataset.wl;
+    document.querySelectorAll('.sub-panel[id^="wl-panel"]').forEach(p=>p.classList.remove('active'));
+    document.getElementById('wl-panel-'+id).classList.add('active');
+  });
+});
+// Sub-tabs (기술적 신호 트래킹)
+document.querySelectorAll('.sub-tab[data-sig]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.sub-tab[data-sig]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const id=btn.dataset.sig;
+    document.querySelectorAll('.sub-panel[id^="sig-panel"]').forEach(p=>p.classList.remove('active'));
+    document.getElementById('sig-panel-'+id).classList.add('active');
   });
 });
 
-// ── 미국 20-20 ───────────────────────────────────────────────────
-let usLoaded = false;
-let usData = null;
-let currentBandUs = 'high';
+// ── GitHub PAT ───────────────────────────────
+function getPAT(){return localStorage.getItem('gh_pat')||''}
+function setPAT(v){localStorage.setItem('gh_pat',v)}
+function clearPAT(){localStorage.removeItem('gh_pat')}
 
-async function initUs() {
-  if (usLoaded) return;
-  usLoaded = true;
-  const el = document.getElementById('us-content');
-  try {
-    const index = await fetchJSON('./data/club/index.json');
-    const dates = index.dates || [];
-    const sel = document.getElementById('us-date-select');
-    if (dates.length === 0) {
-      sel.innerHTML = '<option>데이터 없음</option>';
-      el.innerHTML = '<div class="msg">아직 데이터가 없습니다.<div class="hint">분기 스크리닝 실행 후 표시됩니다.</div></div>';
+document.getElementById('btn-open-pat').addEventListener('click',()=>{
+  document.getElementById('input-pat').value=getPAT();
+  document.getElementById('pat-status').textContent=getPAT()?'현재 토큰이 설정되어 있습니다.':'';
+  document.getElementById('modal-pat').classList.add('open');
+});
+document.getElementById('btn-save-pat').addEventListener('click',()=>{
+  const v=document.getElementById('input-pat').value.trim();
+  setPAT(v);
+  document.getElementById('pat-status').textContent=v?'✅ 저장됨':'⚠️ 토큰이 비어있습니다';
+  if(v)setTimeout(()=>document.getElementById('modal-pat').classList.remove('open'),600);
+});
+document.getElementById('btn-clear-pat').addEventListener('click',()=>{
+  clearPAT();
+  document.getElementById('input-pat').value='';
+  document.getElementById('pat-status').textContent='🗑️ 삭제됨';
+});
+document.getElementById('btn-close-pat').addEventListener('click',()=>{
+  document.getElementById('modal-pat').classList.remove('open');
+});
+
+// ── GitHub API: watchlist read/write ─────────
+async function ghGetWatchlist(){
+  const pat=getPAT();
+  if(!pat)throw new Error('PAT 없음. GitHub 연동 버튼을 눌러 설정하세요.');
+  const r=await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${WL_PATH}`,{
+    headers:{Authorization:`Bearer ${pat}`,Accept:'application/vnd.github.v3+json'}
+  });
+  if(!r.ok)throw new Error(`GitHub API 오류: ${r.status}`);
+  const d=await r.json();
+  return {
+    content:JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g,''))))),
+    sha:d.sha
+  };
+}
+async function ghPutWatchlist(content,sha){
+  const pat=getPAT();
+  if(!pat)throw new Error('PAT 없음');
+  const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(content,null,2)+'\n')));
+  const r=await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${WL_PATH}`,{
+    method:'PUT',
+    headers:{Authorization:`Bearer ${pat}`,Accept:'application/vnd.github.v3+json','Content-Type':'application/json'},
+    body:JSON.stringify({message:'chore: update watchlist [skip ci]',content:encoded,sha})
+  });
+  if(!r.ok){const e=await r.json();throw new Error(e.message||`오류 ${r.status}`);}
+  return true;
+}
+
+// ── Watchlist display ────────────────────────
+let wlData={kr:[],us:[]};
+
+function renderWlTable(type){
+  const stocks=wlData[type]||[];
+  const el=document.getElementById('wl-table-'+type);
+  if(stocks.length===0){
+    el.innerHTML=`<div class="wl-empty">아직 종목이 없습니다.<br><small style="color:#bbb">+ 추가 버튼으로 종목을 추가해보세요.</small></div>`;
+    return;
+  }
+  const isKr=type==='kr';
+  let h=`<div class="tbl-wrap"><table><thead><tr>
+    <th>${isKr?'종목코드':'티커'}</th>
+    <th>종목명</th>
+    <th class="c">추가일</th>
+    <th class="c">삭제</th>
+  </tr></thead><tbody>`;
+  stocks.forEach(s=>{
+    const id=isKr?s.code:s.ticker;
+    h+=`<tr>
+      <td class="code">${id}</td>
+      <td><strong>${s.name||id}</strong></td>
+      <td class="c" style="color:#777;font-size:12px">${s.added||'—'}</td>
+      <td class="c"><button class="btn btn-danger" onclick="removeStock('${type}','${id}')">✕</button></td>
+    </tr>`;
+  });
+  h+='</tbody></table></div>';
+  el.innerHTML=h;
+}
+
+async function loadWatchlist(){
+  try{
+    const data=await fetchJSON('./data/watchlist.json');
+    wlData=data;
+  }catch(e){wlData={kr:[],us:[]}}
+  renderWlTable('kr');
+  renderWlTable('us');
+}
+
+async function removeStock(type,id){
+  if(!getPAT()){
+    alert('GitHub 연동이 필요합니다. 오른쪽 상단 🔑 버튼을 눌러 PAT을 설정해주세요.');
+    return;
+  }
+  if(!confirm(`"${id}" 종목을 관심목록에서 제거할까요?`))return;
+  try{
+    const {content,sha}=await ghGetWatchlist();
+    if(type==='kr'){
+      content.kr=(content.kr||[]).filter(s=>s.code!==id);
+    }else{
+      content.us=(content.us||[]).filter(s=>s.ticker!==id);
+    }
+    await ghPutWatchlist(content,sha);
+    wlData=content;
+    renderWlTable(type);
+    renderWatchlistSignals(null);
+    alert('✅ 삭제되었습니다. GitHub Actions 다음 실행 시 신호 데이터가 갱신됩니다.');
+  }catch(e){
+    alert('오류: '+e.message);
+  }
+}
+
+// Add KR stock
+document.getElementById('btn-add-kr').addEventListener('click',()=>{
+  document.getElementById('add-kr-code').value='';
+  document.getElementById('add-kr-name').value='';
+  document.getElementById('add-kr-status').textContent='';
+  document.getElementById('modal-add-kr').classList.add('open');
+});
+document.getElementById('btn-close-add-kr').addEventListener('click',()=>{
+  document.getElementById('modal-add-kr').classList.remove('open');
+});
+document.getElementById('btn-confirm-add-kr').addEventListener('click',async()=>{
+  if(!getPAT()){
+    document.getElementById('add-kr-status').innerHTML='<span style="color:red">PAT 미설정. 🔑 GitHub 연동을 먼저 해주세요.</span>';
+    return;
+  }
+  const code=document.getElementById('add-kr-code').value.trim().replace(/\D/g,'').padStart(6,'0');
+  const name=document.getElementById('add-kr-name').value.trim();
+  if(code.length!==6){document.getElementById('add-kr-status').innerHTML='<span style="color:red">6자리 종목코드를 입력해주세요.</span>';return;}
+  if(!name){document.getElementById('add-kr-status').innerHTML='<span style="color:red">종목명을 입력해주세요.</span>';return;}
+  document.getElementById('add-kr-status').textContent='저장 중...';
+  try{
+    const {content,sha}=await ghGetWatchlist();
+    content.kr=content.kr||[];
+    if(content.kr.find(s=>s.code===code)){
+      document.getElementById('add-kr-status').innerHTML='<span style="color:orange">이미 추가된 종목입니다.</span>';return;
+    }
+    content.kr.push({code,name,added:today()});
+    await ghPutWatchlist(content,sha);
+    wlData=content;
+    renderWlTable('kr');
+    document.getElementById('modal-add-kr').classList.remove('open');
+    alert('✅ 추가되었습니다. GitHub Actions 다음 실행 시 신호 데이터가 생성됩니다.');
+  }catch(e){
+    document.getElementById('add-kr-status').innerHTML=`<span style="color:red">오류: ${e.message}</span>`;
+  }
+});
+
+// Add US stock
+document.getElementById('btn-add-us').addEventListener('click',()=>{
+  document.getElementById('add-us-ticker').value='';
+  document.getElementById('add-us-name').value='';
+  document.getElementById('add-us-status').textContent='';
+  document.getElementById('modal-add-us').classList.add('open');
+});
+document.getElementById('btn-close-add-us').addEventListener('click',()=>{
+  document.getElementById('modal-add-us').classList.remove('open');
+});
+document.getElementById('btn-confirm-add-us').addEventListener('click',async()=>{
+  if(!getPAT()){
+    document.getElementById('add-us-status').innerHTML='<span style="color:red">PAT 미설정. 🔑 GitHub 연동을 먼저 해주세요.</span>';
+    return;
+  }
+  const ticker=document.getElementById('add-us-ticker').value.trim().toUpperCase();
+  const name=document.getElementById('add-us-name').value.trim();
+  if(!ticker){document.getElementById('add-us-status').innerHTML='<span style="color:red">티커를 입력해주세요.</span>';return;}
+  if(!name){document.getElementById('add-us-status').innerHTML='<span style="color:red">종목명을 입력해주세요.</span>';return;}
+  document.getElementById('add-us-status').textContent='저장 중...';
+  try{
+    const {content,sha}=await ghGetWatchlist();
+    content.us=content.us||[];
+    if(content.us.find(s=>s.ticker===ticker)){
+      document.getElementById('add-us-status').innerHTML='<span style="color:orange">이미 추가된 종목입니다.</span>';return;
+    }
+    content.us.push({ticker,name,added:today()});
+    await ghPutWatchlist(content,sha);
+    wlData=content;
+    renderWlTable('us');
+    document.getElementById('modal-add-us').classList.remove('open');
+    alert('✅ 추가되었습니다. GitHub Actions 다음 실행 시 신호 데이터가 생성됩니다.');
+  }catch(e){
+    document.getElementById('add-us-status').innerHTML=`<span style="color:red">오류: ${e.message}</span>`;
+  }
+});
+
+// ── Watchlist signal tracking ─────────────────
+function ddCell(dates,currentPct){
+  if(!dates||dates.length===0)return'<td class="c v-muted">—</td>';
+  const last=dates[dates.length-1];
+  const cnt=dates.length;
+  const html=`<span class="sig-date">${fmt(last)}</span>${cnt>1?`<br><span class="sig-cnt">(${cnt}회)</span>`:''}`;
+  return`<td class="c sig-cell">${html}</td>`;
+}
+function sigCell(dates,updDate){
+  if(!dates||dates.length===0)return'<td class="c v-muted">—</td>';
+  const last=dates[dates.length-1];
+  const cnt=dates.length;
+  const isToday=last===updDate;
+  let html=`<span class="sig-date">${fmt(last)}</span>`;
+  if(cnt>1)html+=`<br><span class="sig-cnt">(${cnt}회)</span>`;
+  if(isToday)html+=` <span class="badge b-today">오늘</span>`;
+  return`<td class="c sig-cell">${html}</td>`;
+}
+function ddPctCell(dd){
+  if(!dd||dd.current_pct==null)return'<td class="c v-muted">—</td>';
+  const p=dd.current_pct;
+  const cls=p>=15?'dd-crit':p>=10?'dd-warn':'dd-ok';
+  return`<td class="c dd-cell ${cls}">${p.toFixed(1)}%</td>`;
+}
+
+function renderWatchlistSignals(data){
+  const updDate=(data&&data.updated)||'';
+
+  function renderTable(stocks,type){
+    const el=document.getElementById('sig-table-'+type);
+    const isKr=type==='kr';
+    if(!stocks||Object.keys(stocks).length===0){
+      el.innerHTML=`<div class="msg" style="font-size:13px">${(wlData[type]||[]).length===0?'관심종목을 추가해주세요.':'GitHub Actions 다음 실행 후 신호 데이터가 표시됩니다.'}</div>`;
       return;
     }
-    sel.innerHTML = dates.map((d, i) =>
-      `<option value="${d}">${d}${i === 0 ? ' (최신)' : ''}</option>`
-    ).join('');
-    sel.addEventListener('change', async () => {
-      await loadUsData(sel.value);
-      renderUsBand();
-    });
-    await loadUsData(dates[0]);
-    renderUsBand();
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.<div class="hint">분기 스크리닝 실행 후 표시됩니다.</div></div>';
-  }
-}
-
-async function loadUsData(date) {
-  const el = document.getElementById('us-content');
-  el.innerHTML = '<div class="msg">로딩 중...</div>';
-  try {
-    usData = await fetchJSON(`./data/club/${date}.json`);
-  } catch(e) {
-    el.innerHTML = '<div class="msg err">데이터를 불러올 수 없습니다.</div>';
-    usData = null;
-  }
-}
-
-function renderUsBand() {
-  const el = document.getElementById('us-content');
-  if (!usData) return;
-
-  const { updated_at, us = [] } = usData;
-  const band = BANDS[currentBandUs];
-  const filtered = us
-    .filter(r => r.op_margin != null && r.op_margin >= band.min && r.op_margin < band.max)
-    .sort((a, b) => b.op_margin - a.op_margin);
-
-  let html = `
-    <div class="meta-info">
-      <span class="meta-item"><span class="dot"></span>업데이트: ${updated_at}</span>
-      <span class="meta-item"><span class="dot"></span>기준: TTM (최근 12개월)</span>
-      <span class="meta-item"><span class="dot"></span>영업이익률 ${band.label} &amp; ROE ≥ 20%</span>
-    </div>`;
-
-  html += `
-  <div class="section">
-    <div class="section-header hdr-us">
-      🇺🇸 S&amp;P 500 — ${band.label}
-      <span class="count">${filtered.length}개 선별</span>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr>
-        <th class="c">#</th>
-        <th>티커</th>
-        <th>종목명</th>
-        <th>섹터</th>
-        <th class="r">영업이익률</th>
-        <th class="r">ROE</th>
-        <th class="r">매출 CAGR</th>
-      </tr></thead>
-      <tbody>`;
-
-  if (filtered.length === 0) {
-    html += '<tr><td colspan="7" class="msg">해당 구간에 종목이 없습니다.</td></tr>';
-  } else {
-    filtered.forEach((r, i) => {
-      const grow = r.growth_flag ? '<span class="badge b-growth">고성장</span>' : '';
-      const cagrCls = r.growth_flag ? 'v-org' : '';
-      html += `<tr class="${r.growth_flag ? 'r-growth' : ''}">
-        <td class="c" style="color:#aaa;font-weight:700">${i + 1}</td>
-        <td class="code" style="font-weight:700;color:#c62828">${r.symbol}</td>
-        <td><strong>${r.corp_name}</strong>${grow}</td>
-        <td class="td-sector">${r.sector || '—'}</td>
-        <td class="r">${pct(r.op_margin, 'v-red')}</td>
-        <td class="r">${pct(r.roe, 'v-grn')}</td>
-        <td class="r">${pct(r.rev_cagr, cagrCls)}</td>
+    let h=`<table><thead><tr>
+      <th>종목</th>
+      ${isKr?'<th class="c">시장</th>':''}
+      <th class="c">현재가</th>
+      <th class="c">현재 DD</th>
+      <th class="c">-10%</th>
+      <th class="c">-12%</th>
+      <th class="c">-15%</th>
+      <th class="c">BW15%</th>
+      <th class="c">RSI+MACD</th>
+    </tr></thead><tbody>`;
+    for(const[id,s]of Object.entries(stocks)){
+      if(s.error){
+        h+=`<tr><td>${id}</td>${isKr?'<td></td>':''}<td colspan="7" class="v-muted" style="font-size:12px">${s.error}</td></tr>`;
+        continue;
+      }
+      const mkt=isKr?(s.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>'):'';
+      const price=s.current_price?Number(s.current_price).toLocaleString():'—';
+      const dd=s.drawdown||{};
+      const bs=s.buy_signals||{};
+      h+=`<tr>
+        <td><strong>${s.name||id}</strong><br><span class="code" style="font-size:11px">${id}</span></td>
+        ${isKr?`<td class="c">${mkt}</td>`:''}
+        <td class="c" style="font-size:12px">${price}</td>
+        ${ddPctCell(dd)}
+        ${ddCell(dd.dd10,dd.current_pct)}
+        ${ddCell(dd.dd12,dd.current_pct)}
+        ${ddCell(dd.dd15,dd.current_pct)}
+        ${sigCell(bs.bw,updDate)}
+        ${sigCell(bs.rsi_macd,updDate)}
       </tr>`;
-    });
+    }
+    h+='</tbody></table>';
+    el.innerHTML=`<div class="tbl-wrap">${h}</div>`;
+    if(updDate){
+      el.insertAdjacentHTML('beforebegin',`<div style="font-size:11px;color:#aaa;padding:4px 16px">데이터 기준: ${updDate}</div>`);
+    }
   }
-  html += '</tbody></table></div></div>';
-  el.innerHTML = html;
+
+  renderTable(data?data.kr:{},  'kr');
+  renderTable(data?data.us:{},  'us');
 }
 
-// US band tab switching
-document.querySelectorAll('.us-band-tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.us-band-tab-btn').forEach(b => b.classList.remove('active'));
+async function loadWatchlistSignals(){
+  try{
+    const data=await fetchJSON('./data/watchlist_signals.json');
+    renderWatchlistSignals(data);
+  }catch(e){
+    renderWatchlistSignals(null);
+  }
+}
+
+// ── Nasdaq 마삼룰 ─────────────────────────────
+async function loadMaruRule(){
+  const el=document.getElementById('maru-content');
+  try{
+    const d=await fetchJSON('./data/nasdaq_rule.json');
+    const isBuhwang=d.state==='불황';
+    const cls=isBuhwang?'maru-buhwang':'maru-normal';
+    let detail='';
+    if(isBuhwang){
+      detail=`
+        <div class="maru-details">
+          <span>⛔ 불황 진입: ${d.buhwang_start||'—'}</span>
+          <span>📅 최근 하락일: ${d.last_neg3_date||'—'}</span>
+        </div>
+        <div class="maru-details" style="margin-top:4px">
+          <span>🔄 정상화 목표: ${d.recovery_target||'—'} (D-${d.days_to_recovery??'?'})</span>
+        </div>`;
+    }else{
+      detail=`
+        <div class="maru-details">
+          <span>✅ 최근 30일 -3% 하락: <strong>${d.count_last_30d}회</strong></span>
+          ${d.last_neg3_date?`<span>📅 최근 하락일: ${d.last_neg3_date}</span>`:''}
+        </div>`;
+    }
+    el.innerHTML=`
+      <div class="maru-state ${cls}">
+        <div class="maru-dot"></div>
+        <div class="maru-label">${d.state}</div>
+        ${d.count_last_30d>=4&&!isBuhwang?'<div class="maru-label" style="font-size:13px;color:#e65100;margin-left:4px">⚠️ 경계</div>':''}
+      </div>
+      ${detail}
+      ${d.neg3_dates_90d&&d.neg3_dates_90d.length?`<div class="maru-neg-list">최근 90일 -3% 하락일: ${d.neg3_dates_90d.join(', ')}</div>`:''}
+      <div class="maru-updated">마지막 업데이트: ${d.updated||'—'}</div>`;
+  }catch(e){
+    el.innerHTML='<div class="v-muted" style="font-size:13px">데이터 없음 (GitHub Actions 첫 실행 후 표시)</div>';
+  }
+}
+
+// ── 한국 20-20 Club ───────────────────────────
+let kr20Loaded=false;
+let kr20Data=null;
+let kr20Band='high';
+
+async function initKr20(){
+  if(kr20Loaded)return;
+  kr20Loaded=true;
+  const el=document.getElementById('kr20-content');
+  try{
+    const idx=await fetchJSON('./data/club/index.json');
+    const dates=idx.dates||[];
+    const sel=document.getElementById('kr20-date-sel');
+    if(!dates.length){
+      sel.innerHTML='<option>데이터 없음</option>';
+      el.innerHTML='<div class="msg">분기 스크리닝 실행 후 표시됩니다.</div>';
+      return;
+    }
+    sel.innerHTML=dates.map((d,i)=>`<option value="${d}">${d}${i===0?' (최신)':''}</option>`).join('');
+    sel.addEventListener('change',async()=>{await loadKr20(sel.value);renderKr20();});
+    await loadKr20(dates[0]);
+    renderKr20();
+  }catch(e){
+    el.innerHTML='<div class="msg err">데이터를 불러올 수 없습니다.</div>';
+  }
+}
+async function loadKr20(date){
+  document.getElementById('kr20-content').innerHTML='<div class="msg">로딩 중...</div>';
+  try{kr20Data=await fetchJSON(`./data/club/${date}.json`);}
+  catch(e){kr20Data=null;}
+}
+function renderKr20(){
+  const el=document.getElementById('kr20-content');
+  if(!kr20Data){el.innerHTML='<div class="msg err">데이터 없음</div>';return;}
+  const {updated_at,bsns_year,kr=[]}=kr20Data;
+  const band=BANDS[kr20Band];
+  const rows=kr.filter(r=>r.op_margin!=null&&r.op_margin>=band.min&&r.op_margin<band.max).sort((a,b)=>b.op_margin-a.op_margin);
+  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 업데이트: ${updated_at}</span><span><span class="meta-dot"></span> 기준: ${bsns_year}년 DART 사업보고서</span><span><span class="meta-dot"></span> 영업이익률 ${band.label} &amp; ROE ≥ 20%</span></div>`;
+  h+=`<div class="card"><div class="card-header hdr-dark">🇰🇷 KOSPI + KOSDAQ — ${band.label} <span class="cnt">${rows.length}개</span></div><div class="tbl-wrap"><table><thead><tr>
+    <th class="c">#</th><th>종목코드</th><th>종목명</th><th class="c">시장</th><th>섹터</th>
+    <th class="r">영업이익률</th><th class="r">ROE</th><th class="r">매출 CAGR</th><th class="c">기준연도</th>
+  </tr></thead><tbody>`;
+  if(!rows.length){h+='<tr><td colspan="9" class="msg">해당 구간에 종목이 없습니다.</td></tr>';}
+  else rows.forEach((r,i)=>{
+    const mkt=r.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>';
+    const grow=r.growth_flag?'<span class="badge b-growth">고성장</span>':'';
+    h+=`<tr class="${r.growth_flag?'r-growth':''}">
+      <td class="c" style="color:#aaa;font-weight:700">${i+1}</td>
+      <td class="code">${r.stock_code}</td>
+      <td><strong>${r.corp_name}</strong>${grow}</td>
+      <td class="c">${mkt}</td>
+      <td class="td-sector">${r.sector||'—'}</td>
+      <td class="r">${pct(r.op_margin,'v-red')}</td>
+      <td class="r">${pct(r.roe,'v-grn')}</td>
+      <td class="r">${pct(r.rev_cagr,r.growth_flag?'v-org':'')}</td>
+      <td class="c" style="color:#777">${r.base_year}</td>
+    </tr>`;
+  });
+  h+='</tbody></table></div></div>';
+  el.innerHTML=h;
+}
+document.querySelectorAll('.kr20-band').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.kr20-band').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
-    currentBandUs = btn.dataset.band;
-    if (usData) renderUsBand();
+    kr20Band=btn.dataset.band;
+    if(kr20Data)renderKr20();
   });
 });
 
-// ── Initialize ──────────────────────────────────────────────────
-initClub();
+// ── 미국 20-20 Club ───────────────────────────
+let us20Loaded=false;
+let us20Data=null;
+let us20Band='high';
 
-document.querySelector('[data-tab="margin"]').addEventListener('click', initMargin);
-document.querySelector('[data-tab="us"]').addEventListener('click', initUs);
-document.querySelector('[data-tab="signals"]').addEventListener('click', initSignals);
+async function initUs20(){
+  if(us20Loaded)return;
+  us20Loaded=true;
+  const el=document.getElementById('us20-content');
+  try{
+    const idx=await fetchJSON('./data/club/index.json');
+    const dates=idx.dates||[];
+    const sel=document.getElementById('us20-date-sel');
+    if(!dates.length){
+      sel.innerHTML='<option>데이터 없음</option>';
+      el.innerHTML='<div class="msg">분기 스크리닝 실행 후 표시됩니다.</div>';
+      return;
+    }
+    sel.innerHTML=dates.map((d,i)=>`<option value="${d}">${d}${i===0?' (최신)':''}</option>`).join('');
+    sel.addEventListener('change',async()=>{await loadUs20(sel.value);renderUs20();});
+    await loadUs20(dates[0]);
+    renderUs20();
+  }catch(e){
+    el.innerHTML='<div class="msg err">데이터를 불러올 수 없습니다.</div>';
+  }
+}
+async function loadUs20(date){
+  document.getElementById('us20-content').innerHTML='<div class="msg">로딩 중...</div>';
+  try{us20Data=await fetchJSON(`./data/club/${date}.json`);}
+  catch(e){us20Data=null;}
+}
+function renderUs20(){
+  const el=document.getElementById('us20-content');
+  if(!us20Data){el.innerHTML='<div class="msg err">데이터 없음</div>';return;}
+  const {updated_at,us=[]}=us20Data;
+  const band=BANDS[us20Band];
+  const rows=us.filter(r=>r.op_margin!=null&&r.op_margin>=band.min&&r.op_margin<band.max).sort((a,b)=>b.op_margin-a.op_margin);
+  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 업데이트: ${updated_at}</span><span><span class="meta-dot"></span> 기준: TTM (최근 12개월)</span><span><span class="meta-dot"></span> 영업이익률 ${band.label} &amp; ROE ≥ 20%</span></div>`;
+  h+=`<div class="card"><div class="card-header hdr-red">🇺🇸 S&amp;P 500 — ${band.label} <span class="cnt">${rows.length}개</span></div><div class="tbl-wrap"><table><thead><tr>
+    <th class="c">#</th><th>티커</th><th>종목명</th><th>섹터</th>
+    <th class="r">영업이익률</th><th class="r">ROE</th><th class="r">매출 CAGR</th>
+  </tr></thead><tbody>`;
+  if(!rows.length){h+='<tr><td colspan="7" class="msg">해당 구간에 종목이 없습니다.</td></tr>';}
+  else rows.forEach((r,i)=>{
+    const grow=r.growth_flag?'<span class="badge b-growth">고성장</span>':'';
+    h+=`<tr class="${r.growth_flag?'r-growth':''}">
+      <td class="c" style="color:#aaa;font-weight:700">${i+1}</td>
+      <td class="code" style="font-weight:700;color:#c62828">${r.symbol}</td>
+      <td><strong>${r.corp_name}</strong>${grow}</td>
+      <td class="td-sector">${r.sector||'—'}</td>
+      <td class="r">${pct(r.op_margin,'v-red')}</td>
+      <td class="r">${pct(r.roe,'v-grn')}</td>
+      <td class="r">${pct(r.rev_cagr,r.growth_flag?'v-org':'')}</td>
+    </tr>`;
+  });
+  h+='</tbody></table></div></div>';
+  el.innerHTML=h;
+}
+document.querySelectorAll('.us20-band').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.us20-band').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    us20Band=btn.dataset.band;
+    if(us20Data)renderUs20();
+  });
+});
+
+// ── 기술적 신호 — 20-20 Club ──────────────────
+let clubSigLoaded=false;
+
+async function initClubSignals(){
+  if(clubSigLoaded)return;
+  clubSigLoaded=true;
+  const el=document.getElementById('club-sig-content');
+  try{
+    const data=await fetchJSON('./data/club_signals_summary.json');
+    renderClubSignals(data);
+  }catch(e){
+    el.innerHTML='<div class="msg">아직 데이터가 없습니다.<div class="msg-hint">GitHub Actions 첫 실행 후 표시됩니다.</div></div>';
+  }
+}
+
+function renderClubSignals(data){
+  const el=document.getElementById('club-sig-content');
+  const {updated='',kr={}}=data||{};
+
+  // Sort by most recent signal
+  const rows=Object.entries(kr).map(([code,s])=>{
+    const lastBw=s.sig_bw&&s.sig_bw.length?s.sig_bw[s.sig_bw.length-1]:'';
+    const lastC=s.sig_c&&s.sig_c.length?s.sig_c[s.sig_c.length-1]:'';
+    return{code,...s,lastBw,lastC,lastAny:[lastBw,lastC].filter(Boolean).sort().pop()||''};
+  }).sort((a,b)=>b.lastAny.localeCompare(a.lastAny));
+
+  if(!rows.length){
+    el.innerHTML='<div class="msg">최근 180일 내 신호를 발생시킨 20-20 Club 종목이 없습니다.<div class="msg-hint">신호 조건: BW15% (밴드폭 15% 이하) | RSI+MACD (주봉 RSI<30 + MACD 추세 전환)</div></div>';
+    return;
+  }
+
+  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 기준: 최근 180일</span><span><span class="meta-dot"></span> 업데이트: ${updated}</span><span><span class="meta-dot"></span> 신호: BW15% | RSI+MACD</span></div>`;
+  h+=`<div class="card"><div class="card-header hdr-green">📈 20-20 Club 기술적 신호 이력 <span class="cnt">${rows.length}개 종목</span></div>
+  <div class="tbl-wrap"><table><thead><tr>
+    <th>종목코드</th><th>종목명</th><th class="c">시장</th>
+    <th class="c">BW15% (최근일)</th><th class="c">BW15% 횟수</th>
+    <th class="c">RSI+MACD (최근일)</th><th class="c">RSI+MACD 횟수</th>
+  </tr></thead><tbody>`;
+
+  rows.forEach(r=>{
+    const mkt=r.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>';
+    const bwToday=r.lastBw===updated;
+    const cToday=r.lastC===updated;
+    h+=`<tr>
+      <td class="code">${r.code}</td>
+      <td><strong>${r.name}</strong></td>
+      <td class="c">${mkt}</td>
+      <td class="c sig-cell">${r.lastBw?`<span class="sig-date">${r.lastBw}</span>${bwToday?' <span class="badge b-today">오늘</span>':''}`:' <span class="v-muted">—</span>'}</td>
+      <td class="c">${r.sig_bw&&r.sig_bw.length?r.sig_bw.length:'—'}</td>
+      <td class="c sig-cell">${r.lastC?`<span class="sig-date">${r.lastC}</span>${cToday?' <span class="badge b-today">오늘</span>':''}`:' <span class="v-muted">—</span>'}</td>
+      <td class="c">${r.sig_c&&r.sig_c.length?r.sig_c.length:'—'}</td>
+    </tr>`;
+  });
+  h+='</tbody></table></div></div>';
+  el.innerHTML=h;
+}
+
+// ── Init ─────────────────────────────────────
+loadMaruRule();
+loadWatchlist();
+loadWatchlistSignals();
 </script>
 </body>
 </html>

@@ -9,7 +9,7 @@ import logging
 import math
 import sys
 import numpy as np
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 Path("logs").mkdir(exist_ok=True)
@@ -66,6 +66,52 @@ def _save_signals_for_web(signals: dict) -> None:
     logger.info(f"웹 데이터 저장: docs/data/signals/{date_str}.json")
 
 
+def _update_club_signals_summary(signals: dict, docs_dir: Path) -> None:
+    """20-20 Club 종목의 신호 이력을 누적 갱신 (최근 180일 보관)."""
+    summary_path = docs_dir / "club_signals_summary.json"
+    date_str = signals["scan_date"]
+
+    if summary_path.exists():
+        with open(summary_path, "r", encoding="utf-8") as f:
+            summary = json.load(f)
+    else:
+        summary = {"updated": "", "kr": {}}
+
+    def _add_signal(key: str, entries: list, signal_key: str):
+        for entry in entries:
+            if not entry.get("is_2020_club"):
+                continue
+            code = entry["code"]
+            if code not in summary["kr"]:
+                summary["kr"][code] = {
+                    "name": entry["name"],
+                    "market": entry.get("market", ""),
+                    "sig_bw": [],
+                    "sig_c": [],
+                }
+            lst = summary["kr"][code][signal_key]
+            if date_str not in lst:
+                lst.append(date_str)
+
+    _add_signal("A", signals.get("A", []), "sig_bw")
+    _add_signal("C", signals.get("C", []), "sig_c")
+
+    # 180일 이전 항목 제거
+    cutoff = (datetime.now() - timedelta(days=180)).strftime("%Y-%m-%d")
+    for code in list(summary["kr"].keys()):
+        summary["kr"][code]["sig_bw"] = [d for d in summary["kr"][code]["sig_bw"] if d >= cutoff]
+        summary["kr"][code]["sig_c"] = [d for d in summary["kr"][code]["sig_c"] if d >= cutoff]
+        if not summary["kr"][code]["sig_bw"] and not summary["kr"][code]["sig_c"]:
+            del summary["kr"][code]
+
+    summary["updated"] = date_str
+
+    with open(summary_path, "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=2)
+
+    logger.info(f"club_signals_summary.json 갱신: {len(summary['kr'])}개 종목")
+
+
 def main():
     logger.info("=" * 60)
     logger.info("기술적 신호 스캐너 시작")
@@ -82,7 +128,25 @@ def main():
             f"신호 발견 — A: {len(signals['A'])}개 | B: {len(signals['B'])}개 | C: {len(signals['C'])}개"
         )
 
+    docs_dir = Path("docs/data/signals")
+
     _save_signals_for_web(signals)
+
+    _update_club_signals_summary(signals, docs_dir.parent)
+
+    logger.info("NASDAQ 마삼룰 데이터 취득 중...")
+    try:
+        from nasdaq_fetcher import fetch_and_save_nasdaq_rule
+        fetch_and_save_nasdaq_rule()
+    except Exception as e:
+        logger.warning(f"NASDAQ 데이터 취득 실패 (무시): {e}")
+
+    logger.info("관심종목 신호 계산 중...")
+    try:
+        from run_watchlist_signals import run_watchlist_signals
+        run_watchlist_signals()
+    except Exception as e:
+        logger.warning(f"관심종목 신호 계산 실패 (무시): {e}")
 
     logger.info("=" * 60)
     logger.info(f"완료. 총 {signals['total']}개 신호 웹 저장")

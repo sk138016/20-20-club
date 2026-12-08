@@ -135,9 +135,6 @@ def main():
     from calculator import screen_companies, add_revenue_growth
     from config import REVENUE_GROWTH_YEARS
     from us_fetcher import screen_sp500
-    from email_template import build_html_email, build_subject
-    from email_sender import send_email
-
     dart = get_dart_instance()
 
     logger.info("[1/7] 상장사 목록 취득")
@@ -175,11 +172,6 @@ def main():
 
     _save_2020_club_cache(result_df, bsns_year)
     _save_club_for_web(result_df, bsns_year, us_result_df)
-
-    logger.info("[7/7] 이메일 작성 및 발송")
-    html_body = build_html_email(result_df, bsns_year, us_result_df=us_result_df)
-    subject = build_subject(result_df, bsns_year, us_result_df=us_result_df)
-    send_email(subject, html_body)
 
     us_count = len(us_result_df) if us_result_df is not None and not us_result_df.empty else 0
     logger.info("=" * 60)
