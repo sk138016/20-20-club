@@ -1,4 +1,5 @@
-OpenDartReader==0.2.3
+# OpenDartReader is bundled in ./OpenDartReader/ (PyPI wheel is broken on Linux)
+# pip install not needed for this package
 pandas>=2.2.3
 python-dotenv>=1.0.1
 finance-datareader>=0.9.50
