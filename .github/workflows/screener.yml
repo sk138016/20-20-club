@@ -29,6 +29,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Debug OpenDartReader install
+        run: |
+          python -c "import sys; import os; sp=[p for p in sys.path if 'site-packages' in p]; print(sp); print([d for d in os.listdir(sp[0]) if 'dart' in d.lower()])"
+
       - name: Run screener
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
