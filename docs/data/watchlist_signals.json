@@ -1,0 +1,60 @@
+{
+  "updated": "2026-12-09",
+  "kr": {
+    "178320": {
+      "current_price": 30750.0,
+      "last_price_date": "2026-12-09",
+      "drawdown": {
+        "peak_price": 30750.0,
+        "peak_date": "2026-12-09",
+        "current_pct": 0.0,
+        "dd10": [],
+        "dd12": [],
+        "dd15": []
+      },
+      "buy_signals": {
+        "bw": [],
+        "rsi_macd": []
+      },
+      "name": "서진시스템",
+      "market": "KOSDAQ"
+    },
+    "196170": {
+      "current_price": 182500.0,
+      "last_price_date": "2026-12-09",
+      "drawdown": {
+        "peak_price": 182500.0,
+        "peak_date": "2026-12-09",
+        "current_pct": 0.0,
+        "dd10": [],
+        "dd12": [],
+        "dd15": []
+      },
+      "buy_signals": {
+        "bw": [],
+        "rsi_macd": []
+      },
+      "name": "알테오젠",
+      "market": "KOSDAQ"
+    },
+    "310210": {
+      "current_price": 176400.0,
+      "last_price_date": "2026-12-09",
+      "drawdown": {
+        "peak_price": 176400.0,
+        "peak_date": "2026-12-09",
+        "current_pct": 0.0,
+        "dd10": [],
+        "dd12": [],
+        "dd15": []
+      },
+      "buy_signals": {
+        "bw": [],
+        "rsi_macd": []
+      },
+      "name": "보로노이",
+      "market": "KOSDAQ"
+    }
+  },
+  "us": {}
+}
