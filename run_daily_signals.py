@@ -119,7 +119,12 @@ def main():
 
     from technical_screener import run_technical_screener
 
-    signals = run_technical_screener()
+    try:
+        signals = run_technical_screener()
+    except Exception as e:
+        logger.error(f"기술적 신호 스캔 실패: {e}", exc_info=True)
+        logger.error("스캐너 실패 — 오늘 실행 건너뜀")
+        return
 
     if signals["total"] == 0:
         logger.info("오늘 발동된 신호 없음 — 스캔 기록은 저장")
@@ -132,7 +137,10 @@ def main():
 
     _save_signals_for_web(signals)
 
-    _update_club_signals_summary(signals, docs_dir.parent)
+    try:
+        _update_club_signals_summary(signals, docs_dir.parent)
+    except Exception as e:
+        logger.warning(f"club_signals_summary 갱신 실패 (무시): {e}")
 
     logger.info("NASDAQ 마삼룰 데이터 취득 중...")
     try:

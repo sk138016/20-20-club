@@ -21,6 +21,9 @@ REVENUE_GROWTH_YEARS = 2    # CAGR 계산 기간 (년)
 
 # DART report codes
 REPRT_CODE_ANNUAL = "11011"   # 사업보고서
+REPRT_CODE_Q1     = "11013"   # 분기보고서 (Q1, 1~3월 누적)
+REPRT_CODE_H1     = "11012"   # 반기보고서 (H1, 1~6월 누적)
+REPRT_CODE_Q3     = "11014"   # 분기보고서 (Q3, 1~9월 누적)
 
 # Financial statement division
 FS_DIV_CONSOLIDATED = "CFS"   # 연결재무제표

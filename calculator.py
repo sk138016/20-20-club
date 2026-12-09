@@ -121,6 +121,56 @@ def screen_companies(companies_df, financial_data, bsns_year):
     return df
 
 
+def screen_companies_ttm(companies_df, ttm_data, ttm_label):
+    """
+    TTM 사전 계산값 기반 20-20 Club 필터.
+    ttm_data: { corp_code: {"revenue", "op_income", "net_income", "equity"} }
+    ttm_label: 표시용 기간 라벨 (예: "2026 TTM(Q3)")
+    """
+    results = []
+
+    for _, row in companies_df.iterrows():
+        data = ttm_data.get(row["corp_code"])
+        if data is None:
+            continue
+
+        rev = data["revenue"]
+        op  = data["op_income"]
+        net = data["net_income"]
+        eq  = data["equity"]
+
+        if rev <= 0 or eq <= 0:
+            continue
+
+        op_margin = round((op / rev) * 100, 2)
+        roe       = round((net / eq) * 100, 2)
+
+        if op_margin >= OPERATING_MARGIN_MIN and roe >= ROE_MIN:
+            results.append({
+                "corp_code":  row["corp_code"],
+                "stock_code": row["stock_code"],
+                "corp_name":  row["corp_name"],
+                "market":     MARKET_LABEL.get(row["corp_cls"], row["corp_cls"]),
+                "op_margin":  op_margin,
+                "roe":        roe,
+                "revenue":    rev,
+                "base_year":  ttm_label,
+            })
+
+    if not results:
+        logger.warning("20-20 Club TTM 기준을 충족하는 기업이 없습니다.")
+        return pd.DataFrame()
+
+    df = (
+        pd.DataFrame(results)
+        .sort_values(["op_margin", "roe"], ascending=[False, False])
+        .reset_index(drop=True)
+    )
+    df.insert(0, "rank", range(1, len(df) + 1))
+    logger.info(f"20-20 Club TTM 선별 완료: {len(df)}개 기업")
+    return df
+
+
 def add_revenue_growth(result_df, past_revenues, bsns_year):
     """
     result_df 에 rev_cagr(%), growth_flag 컬럼을 추가해 반환.

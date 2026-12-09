@@ -38,7 +38,7 @@ def _safe_float(v):
         return None
 
 
-def _save_club_for_web(result_df, bsns_year, us_result_df=None):
+def _save_club_for_web(result_df, period_label, us_result_df=None):
     """20-20 Club 선별 결과를 docs/data/club/ 에 날짜별 JSON 파일로 저장."""
     docs_dir = Path("docs/data/club")
     docs_dir.mkdir(parents=True, exist_ok=True)
@@ -57,7 +57,7 @@ def _save_club_for_web(result_df, bsns_year, us_result_df=None):
             "roe": float(row["roe"]),
             "rev_cagr": _safe_float(row.get("rev_cagr")),
             "growth_flag": bool(row.get("growth_flag", False)),
-            "base_year": int(row["base_year"]),
+            "base_year": str(row["base_year"]),
         })
 
     us_records = []
@@ -76,7 +76,7 @@ def _save_club_for_web(result_df, bsns_year, us_result_df=None):
 
     data = {
         "updated_at": date_str,
-        "bsns_year": int(bsns_year),
+        "period_label": str(period_label),
         "kr": kr_records,
         "us": us_records,
     }
@@ -104,13 +104,13 @@ def _save_club_for_web(result_df, bsns_year, us_result_df=None):
     )
 
 
-def _save_2020_club_cache(result_df, bsns_year):
+def _save_2020_club_cache(result_df, period_label):
     """분기 스크리닝 결과를 JSON 캐시로 저장 (일일 신호 스캐너가 참조)."""
     Path("data").mkdir(exist_ok=True)
     codes = result_df["stock_code"].astype(str).str.zfill(6).tolist()
     cache = {
         "updated_at": datetime.now().strftime("%Y-%m-%d"),
-        "bsns_year": bsns_year,
+        "period_label": str(period_label),
         "kr_stock_codes": codes,
     }
     with open("data/2020_club.json", "w", encoding="utf-8") as f:
@@ -127,12 +127,13 @@ def main():
         get_dart_instance,
         get_listed_companies,
         enrich_with_market_type,
-        determine_target_year,
+        determine_ttm_reports,
         fetch_all_financials,
+        fetch_all_financials_ttm,
         fetch_past_revenues,
         get_kr_sector_map,
     )
-    from calculator import screen_companies, add_revenue_growth
+    from calculator import screen_companies, screen_companies_ttm, add_revenue_growth
     from config import REVENUE_GROWTH_YEARS
     from us_fetcher import screen_sp500
     dart = get_dart_instance()
@@ -146,21 +147,30 @@ def main():
         logger.error("KOSPI/KOSDAQ 기업을 찾을 수 없습니다. 종료합니다.")
         sys.exit(1)
 
-    logger.info("[3/7] 기준 연도 결정")
-    bsns_year = determine_target_year()
-    logger.info(f"  기준 연도: {bsns_year}년")
+    logger.info("[3/7] 기간 결정 (TTM 또는 연간)")
+    ttm_info = determine_ttm_reports()
+    logger.info(f"  기간: {ttm_info['label']}")
 
     logger.info("[4/7] 재무제표 수집")
-    financial_data = fetch_all_financials(dart, companies_df, bsns_year)
+    if ttm_info["mode"] == "annual":
+        bsns_year = ttm_info["bsns_year"]
+        financial_data = fetch_all_financials(dart, companies_df, bsns_year)
 
-    logger.info("[5/7] 20-20 필터 적용")
-    result_df = screen_companies(companies_df, financial_data, bsns_year)
+        logger.info("[5/7] 20-20 필터 적용")
+        result_df = screen_companies(companies_df, financial_data, bsns_year)
+    else:
+        financial_data = fetch_all_financials_ttm(dart, companies_df, ttm_info)
+
+        logger.info("[5/7] 20-20 TTM 필터 적용")
+        result_df = screen_companies_ttm(companies_df, financial_data, ttm_info["label"])
+
+    cagr_base_year = ttm_info["cagr_base_year"]
 
     logger.info("[5.5/7] 매출 성장률 계산 (선별 기업 대상)")
     past_revenues = fetch_past_revenues(
-        dart, result_df["corp_code"].tolist(), bsns_year, years_back=REVENUE_GROWTH_YEARS
+        dart, result_df["corp_code"].tolist(), cagr_base_year, years_back=REVENUE_GROWTH_YEARS
     )
-    result_df = add_revenue_growth(result_df, past_revenues, bsns_year)
+    result_df = add_revenue_growth(result_df, past_revenues, cagr_base_year)
 
     logger.info("[5.8/7] 섹터 정보 보강 (DART)")
     screened_codes = result_df["stock_code"].astype(str).str.zfill(6).tolist()
@@ -170,8 +180,9 @@ def main():
     logger.info("[6/7] S&P 500 스크리닝 (미국 시장)")
     us_result_df = screen_sp500()
 
-    _save_2020_club_cache(result_df, bsns_year)
-    _save_club_for_web(result_df, bsns_year, us_result_df)
+    period_label = ttm_info["label"]
+    _save_2020_club_cache(result_df, period_label)
+    _save_club_for_web(result_df, period_label, us_result_df)
 
     us_count = len(us_result_df) if us_result_df is not None and not us_result_df.empty else 0
     logger.info("=" * 60)

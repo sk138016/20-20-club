@@ -8,7 +8,7 @@ import pandas as pd
 import OpenDartReader as _ODR
 
 from config import (
-    DART_API_KEY, REPRT_CODE_ANNUAL,
+    DART_API_KEY, REPRT_CODE_ANNUAL, REPRT_CODE_Q1, REPRT_CODE_H1, REPRT_CODE_Q3,
     FS_DIV_CONSOLIDATED, FS_DIV_INDIVIDUAL,
     MARKET_KOSPI, MARKET_KOSDAQ,
     MAX_WORKERS, REQUEST_DELAY_SECONDS,
@@ -181,33 +181,85 @@ def determine_target_year():
     return now.year - 1 if now.month >= 4 else now.year - 2
 
 
-def _fetch_finstate(dart, corp_code, bsns_year, retries=3):
+def determine_ttm_reports():
     """
-    단일 기업 재무제표 조회.
+    현재 날짜 기준 TTM 계산에 사용할 보고서 조합 결정.
+
+    DART 분기보고서 공시 일정 (법정 기한):
+      Q1 (11013): 5월 15일  |  H1 (11012): 8월 14일
+      Q3 (11014): 11월 14일 |  Annual (11011): 4월 1일
+
+    Returns dict:
+      mode="annual"  → {mode, bsns_year, label, cagr_base_year}
+      mode="ttm"     → {mode, curr_year, curr_reprt, annual_year,
+                        prior_year, prior_reprt, label, cagr_base_year}
+    """
+    now = datetime.now()
+    year, month = now.year, now.month
+
+    if month <= 3:
+        # Annual_(year-2) 사용 (직전 연도 미공시)
+        by = year - 2
+        return {"mode": "annual", "bsns_year": by, "label": f"{by}년 DART 사업보고서", "cagr_base_year": by}
+    elif month <= 5:
+        # Annual_(year-1) 사용 (Q1 미공시)
+        by = year - 1
+        return {"mode": "annual", "bsns_year": by, "label": f"{by}년 DART 사업보고서", "cagr_base_year": by}
+    elif month <= 7:
+        # Q1 TTM: Q1_curr + Annual_{year-1} - Q1_{year-1}
+        return {
+            "mode": "ttm", "curr_year": year, "curr_reprt": REPRT_CODE_Q1,
+            "annual_year": year - 1,
+            "prior_year": year - 1, "prior_reprt": REPRT_CODE_Q1,
+            "label": f"{year} TTM(Q1) DART 분기보고서", "cagr_base_year": year,
+        }
+    elif month <= 10:
+        # H1 TTM: H1_curr + Annual_{year-1} - H1_{year-1}
+        return {
+            "mode": "ttm", "curr_year": year, "curr_reprt": REPRT_CODE_H1,
+            "annual_year": year - 1,
+            "prior_year": year - 1, "prior_reprt": REPRT_CODE_H1,
+            "label": f"{year} TTM(H1) DART 분기보고서", "cagr_base_year": year,
+        }
+    else:
+        # Q3 TTM: Q3_curr + Annual_{year-1} - Q3_{year-1}
+        return {
+            "mode": "ttm", "curr_year": year, "curr_reprt": REPRT_CODE_Q3,
+            "annual_year": year - 1,
+            "prior_year": year - 1, "prior_reprt": REPRT_CODE_Q3,
+            "label": f"{year} TTM(Q3) DART 분기보고서", "cagr_base_year": year,
+        }
+
+
+def _fetch_finstate_reprt(dart, corp_code, bsns_year, reprt_code, retries=3):
+    """
+    단일 기업 재무제표 조회 (보고서 코드 지정).
     연결(CFS) 우선, 없으면 별도(OFS) 반환.
     실패 시 None 반환.
     """
     for attempt in range(retries):
         try:
-            df = dart.finstate(corp_code, bsns_year, reprt_code=REPRT_CODE_ANNUAL)
+            df = dart.finstate(corp_code, bsns_year, reprt_code=reprt_code)
             if df is None or df.empty:
                 return None
-
             cfs = df[df["fs_div"] == FS_DIV_CONSOLIDATED]
             if not cfs.empty:
                 return cfs
-
             ofs = df[df["fs_div"] == FS_DIV_INDIVIDUAL]
             if not ofs.empty:
                 return ofs
-
             return df
         except Exception as e:
             if attempt < retries - 1:
                 time.sleep(2 ** attempt)
             else:
-                logger.debug(f"finstate({corp_code}, {bsns_year}) 실패: {e}")
+                logger.debug(f"finstate({corp_code}, {bsns_year}, {reprt_code}) 실패: {e}")
     return None
+
+
+def _fetch_finstate(dart, corp_code, bsns_year, retries=3):
+    """사업보고서(연간) 재무제표 조회."""
+    return _fetch_finstate_reprt(dart, corp_code, bsns_year, REPRT_CODE_ANNUAL, retries)
 
 
 def fetch_all_financials(dart, companies_df, bsns_year):
@@ -235,6 +287,69 @@ def fetch_all_financials(dart, companies_df, bsns_year):
 
     logger.info(f"재무제표 수집 완료: {len(financial_data)}개")
     return financial_data
+
+
+def fetch_all_financials_ttm(dart, companies_df, ttm_info):
+    """
+    TTM 모드: 3개 보고서 조합으로 TTM 손익 + 최신 자본 수집.
+      TTM_value = curr_cumulative + annual_prev - prior_cumulative
+
+    반환: { corp_code: {"revenue", "op_income", "net_income", "equity"} }
+    """
+    from calculator import REVENUE_NAMES, OPERATING_INCOME_NAMES, NET_INCOME_NAMES, EQUITY_NAMES, _find_account_value
+
+    corp_codes = companies_df["corp_code"].tolist()
+    results = {}
+    lock = threading.Lock()
+
+    curr_year   = ttm_info["curr_year"]
+    curr_reprt  = ttm_info["curr_reprt"]
+    annual_year = ttm_info["annual_year"]
+    prior_year  = ttm_info["prior_year"]
+    prior_reprt = ttm_info["prior_reprt"]
+
+    def _ttm(curr_val, annual_val, prior_val):
+        if any(v is None for v in [curr_val, annual_val, prior_val]):
+            return None
+        return curr_val + annual_val - prior_val
+
+    def worker(corp_code):
+        time.sleep(REQUEST_DELAY_SECONDS)
+        df_curr   = _fetch_finstate_reprt(dart, corp_code, curr_year,   curr_reprt)
+        time.sleep(REQUEST_DELAY_SECONDS)
+        df_annual = _fetch_finstate_reprt(dart, corp_code, annual_year, REPRT_CODE_ANNUAL)
+        time.sleep(REQUEST_DELAY_SECONDS)
+        df_prior  = _fetch_finstate_reprt(dart, corp_code, prior_year,  prior_reprt)
+
+        rev = _ttm(_find_account_value(df_curr,   REVENUE_NAMES),
+                   _find_account_value(df_annual, REVENUE_NAMES),
+                   _find_account_value(df_prior,  REVENUE_NAMES))
+        op  = _ttm(_find_account_value(df_curr,   OPERATING_INCOME_NAMES),
+                   _find_account_value(df_annual, OPERATING_INCOME_NAMES),
+                   _find_account_value(df_prior,  OPERATING_INCOME_NAMES))
+        net = _ttm(_find_account_value(df_curr,   NET_INCOME_NAMES),
+                   _find_account_value(df_annual, NET_INCOME_NAMES),
+                   _find_account_value(df_prior,  NET_INCOME_NAMES))
+        # 자본은 가장 최근 분기값 사용 (스냅샷)
+        eq = _find_account_value(df_curr, EQUITY_NAMES)
+
+        if any(v is None for v in [rev, op, net, eq]):
+            return
+
+        with lock:
+            results[corp_code] = {"revenue": rev, "op_income": op, "net_income": net, "equity": eq}
+
+    logger.info(
+        f"TTM 재무 수집 중 ({len(corp_codes)}개 기업, {ttm_info['label']})..."
+    )
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+        futures = [executor.submit(worker, cc) for cc in corp_codes]
+        for i, _ in enumerate(as_completed(futures), 1):
+            if i % 200 == 0:
+                logger.info(f"  TTM 진행: {i}/{len(corp_codes)}")
+
+    logger.info(f"TTM 재무 수집 완료: {len(results)}개")
+    return results
 
 
 def fetch_past_revenues(dart, corp_codes, bsns_year, years_back=2):

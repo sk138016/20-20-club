@@ -779,10 +779,11 @@ async function loadKr20(date){
 function renderKr20(){
   const el=document.getElementById('kr20-content');
   if(!kr20Data){el.innerHTML='<div class="msg err">데이터 없음</div>';return;}
-  const {updated_at,bsns_year,kr=[]}=kr20Data;
+  const {updated_at,period_label,bsns_year,kr=[]}=kr20Data;
+  const periodText=period_label||(bsns_year!=null?bsns_year+'년 DART 사업보고서':'');
   const band=BANDS[kr20Band];
   const rows=kr.filter(r=>r.op_margin!=null&&r.op_margin>=band.min&&r.op_margin<band.max).sort((a,b)=>b.op_margin-a.op_margin);
-  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 업데이트: ${updated_at}</span><span><span class="meta-dot"></span> 기준: ${bsns_year}년 DART 사업보고서</span><span><span class="meta-dot"></span> 영업이익률 ${band.label} &amp; ROE ≥ 20%</span></div>`;
+  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 업데이트: ${updated_at}</span><span><span class="meta-dot"></span> 기준: ${periodText}</span><span><span class="meta-dot"></span> 영업이익률 ${band.label} &amp; ROE ≥ 20%</span></div>`;
   h+=`<div class="card"><div class="card-header hdr-dark">🇰🇷 KOSPI + KOSDAQ — ${band.label} <span class="cnt">${rows.length}개</span></div><div class="tbl-wrap"><table><thead><tr>
     <th class="c">#</th><th>종목코드</th><th>종목명</th><th class="c">시장</th><th>섹터</th>
     <th class="r">영업이익률</th><th class="r">ROE</th><th class="r">매출 CAGR</th><th class="c">기준연도</th>
