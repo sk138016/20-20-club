@@ -3,7 +3,7 @@ Daily technical signal screener for KOSPI/KOSDAQ stocks.
 
 Conditions:
   A. [Bandwidth15%이하]  — 일봉 BB(20) 밴드폭 ≤ 15%
-  B. [비활성]
+  B. [BB80하단돌파]      — 일봉 BB(80, 2σ) 종가 ≤ 하단선
 """
 
 import json
@@ -103,7 +103,13 @@ def _check_signals(code: str, name: str, market: str, df: pd.DataFrame) -> dict:
             "close": round(close.iloc[-1], 0),
         }
 
-    # B. 비활성
+    # B. 일봉 BB(80, 2σ) 종가 ≤ 하단선
+    _, lower80, _ = _bb_last(close, BB_LONG, BB_STD)
+    if lower80 is not None and close.iloc[-1] <= lower80:
+        signals["B"] = {
+            "lower_band": round(lower80, 0),
+            "close": round(close.iloc[-1], 0),
+        }
 
     return signals
 
@@ -204,7 +210,7 @@ def run_technical_screener() -> dict:
         results[key].sort(key=lambda x: (not x["is_2020_club"], x["code"]))
 
     count_a, count_b = len(results["A"]), len(results["B"])
-    logger.info(f"스캔 완료 — A: {count_a}개 | B: {count_b}개")
+    logger.info(f"스캔 완료 — A(BW15%): {count_a}개 | B(BB80하단): {count_b}개")
 
     return {
         **results,

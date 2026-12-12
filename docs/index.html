@@ -719,10 +719,11 @@ function renderWatchlistSignals(data){
       <th class="c">-12%</th>
       <th class="c">-15%</th>
       <th class="c">BW15%</th>
+      <th class="c">BB80하단</th>
     </tr></thead><tbody>`;
     for(const[id,s]of Object.entries(stocks)){
       if(s.error){
-        h+=`<tr><td>${id}</td>${isKr?'<td></td>':''}<td colspan="6" class="v-muted" style="font-size:12px">${s.error}</td></tr>`;
+        h+=`<tr><td>${id}</td>${isKr?'<td></td>':''}<td colspan="7" class="v-muted" style="font-size:12px">${s.error}</td></tr>`;
         continue;
       }
       const mkt=isKr?(s.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>'):'';
@@ -738,6 +739,7 @@ function renderWatchlistSignals(data){
         ${ddCell(dd.dd12,dd.current_pct)}
         ${ddCell(dd.dd15,dd.current_pct)}
         ${sigCell(bs.bw,updDate)}
+        ${sigCell(bs.bb80,updDate)}
       </tr>`;
     }
     h+='</tbody></table>';
@@ -983,33 +985,39 @@ function renderClubSignals(data){
   const el=document.getElementById('club-sig-content');
   const {updated='',kr={}}=data||{};
 
-  // Sort by most recent BW signal
+  // Sort by most recent signal (BW or BB80)
   const rows=Object.entries(kr).map(([code,s])=>{
     const lastBw=s.sig_bw&&s.sig_bw.length?s.sig_bw[s.sig_bw.length-1]:'';
-    return{code,...s,lastBw};
-  }).filter(r=>r.lastBw).sort((a,b)=>b.lastBw.localeCompare(a.lastBw));
+    const lastB=s.sig_b&&s.sig_b.length?s.sig_b[s.sig_b.length-1]:'';
+    const lastAny=[lastBw,lastB].filter(Boolean).sort().pop()||'';
+    return{code,...s,lastBw,lastB,lastAny};
+  }).filter(r=>r.lastBw||r.lastB).sort((a,b)=>b.lastAny.localeCompare(a.lastAny));
 
   if(!rows.length){
-    el.innerHTML='<div class="msg">최근 180일 내 BW15% 신호를 발생시킨 20-20 Club 종목이 없습니다.<div class="msg-hint">신호 조건: BW15% (밴드폭 15% 이하)</div></div>';
+    el.innerHTML='<div class="msg">최근 180일 내 신호를 발생시킨 20-20 Club 종목이 없습니다.<div class="msg-hint">신호 조건: BW15% (밴드폭 15% 이하) | BB80하단 (80일 볼린저밴드 하단 돌파)</div></div>';
     return;
   }
 
-  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 기준: 최근 180일</span><span><span class="meta-dot"></span> 업데이트: ${updated}</span><span><span class="meta-dot"></span> 신호: BW15%</span></div>`;
+  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 기준: 최근 180일</span><span><span class="meta-dot"></span> 업데이트: ${updated}</span><span><span class="meta-dot"></span> 신호: BW15% | BB80하단</span></div>`;
   h+=`<div class="card"><div class="card-header hdr-green">📈 20-20 Club 기술적 신호 이력 <span class="cnt">${rows.length}개 종목</span></div>
   <div class="tbl-wrap"><table><thead><tr>
     <th>종목코드</th><th>종목명</th><th class="c">시장</th>
     <th class="c">BW15% (최근일)</th><th class="c">BW15% 횟수</th>
+    <th class="c">BB80하단 (최근일)</th><th class="c">BB80하단 횟수</th>
   </tr></thead><tbody>`;
 
   rows.forEach(r=>{
     const mkt=r.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>';
     const bwToday=r.lastBw===updated;
+    const bToday=r.lastB===updated;
     h+=`<tr>
       <td class="code">${r.code}</td>
       <td><strong>${r.name}</strong></td>
       <td class="c">${mkt}</td>
       <td class="c sig-cell">${r.lastBw?`<span class="sig-date">${r.lastBw}</span>${bwToday?' <span class="badge b-today">오늘</span>':''}`:' <span class="v-muted">—</span>'}</td>
       <td class="c">${r.sig_bw&&r.sig_bw.length?r.sig_bw.length:'—'}</td>
+      <td class="c sig-cell">${r.lastB?`<span class="sig-date">${r.lastB}</span>${bToday?' <span class="badge b-today">오늘</span>':''}`:' <span class="v-muted">—</span>'}</td>
+      <td class="c">${r.sig_b&&r.sig_b.length?r.sig_b.length:'—'}</td>
     </tr>`;
   });
   h+='</tbody></table></div></div>';

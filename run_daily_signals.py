@@ -67,7 +67,7 @@ def _save_signals_for_web(signals: dict) -> None:
 
 
 def _update_club_signals_summary(signals: dict, docs_dir: Path) -> None:
-    """20-20 Club 종목의 BW 신호 이력을 누적 갱신 (최근 180일 보관)."""
+    """20-20 Club 종목의 BW/BB80 신호 이력을 누적 갱신 (최근 180일 보관)."""
     summary_path = docs_dir / "club_signals_summary.json"
     date_str = signals["scan_date"]
 
@@ -87,22 +87,25 @@ def _update_club_signals_summary(signals: dict, docs_dir: Path) -> None:
                     "name": entry["name"],
                     "market": entry.get("market", ""),
                     "sig_bw": [],
+                    "sig_b": [],
                 }
-            lst = summary["kr"][code].get(signal_key, [])
-            summary["kr"][code][signal_key] = lst
+            lst = summary["kr"][code].setdefault(signal_key, [])
             if date_str not in lst:
                 lst.append(date_str)
 
     _add_signal(signals.get("A", []), "sig_bw")
+    _add_signal(signals.get("B", []), "sig_b")
 
     # 180일 이전 항목 제거
     cutoff = (datetime.now() - timedelta(days=180)).strftime("%Y-%m-%d")
     for code in list(summary["kr"].keys()):
         summary["kr"][code]["sig_bw"] = [d for d in summary["kr"][code].get("sig_bw", []) if d >= cutoff]
-        # 기존 sig_c 데이터도 함께 정리 (자연 만료)
+        summary["kr"][code]["sig_b"] = [d for d in summary["kr"][code].get("sig_b", []) if d >= cutoff]
         if "sig_c" in summary["kr"][code]:
             summary["kr"][code]["sig_c"] = [d for d in summary["kr"][code]["sig_c"] if d >= cutoff]
-        if not summary["kr"][code].get("sig_bw") and not summary["kr"][code].get("sig_c"):
+        has_any = (summary["kr"][code].get("sig_bw") or summary["kr"][code].get("sig_b")
+                   or summary["kr"][code].get("sig_c"))
+        if not has_any:
             del summary["kr"][code]
 
     summary["updated"] = date_str
@@ -132,7 +135,7 @@ def main():
             logger.info("오늘 발동된 신호 없음 — 스캔 기록은 저장")
         else:
             logger.info(
-                f"신호 발견 — A: {len(signals['A'])}개 | B: {len(signals['B'])}개"
+                f"신호 발견 — A(BW15%): {len(signals['A'])}개 | B(BB80하단): {len(signals['B'])}개"
             )
 
         docs_dir = Path("docs/data/signals")

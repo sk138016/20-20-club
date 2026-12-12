@@ -82,11 +82,11 @@ def _find_crossings(prices: pd.Series, peak: pd.Series, threshold: float) -> lis
 
 def _scan_kr_signal_history(code: str) -> dict:
     """최근 HISTORY_DAYS일치 신호 파일에서 종목 등장 이력 반환."""
-    bw = []
+    bw, bb80 = [], []
     cutoff = (datetime.now() - timedelta(days=HISTORY_DAYS)).strftime("%Y-%m-%d")
 
     if not SIGNALS_DIR.exists():
-        return {"bw": []}
+        return {"bw": [], "bb80": []}
 
     for json_file in sorted(SIGNALS_DIR.glob("????-??-??.json"), reverse=True):
         date_str = json_file.stem
@@ -97,15 +97,18 @@ def _scan_kr_signal_history(code: str) -> dict:
                 data = json.load(f)
             if any(e.get("code") == code for e in data.get("A", [])):
                 bw.append(date_str)
+            if any(e.get("code") == code for e in data.get("B", [])):
+                bb80.append(date_str)
         except Exception:
             continue
 
-    return {"bw": sorted(bw)}
+    return {"bw": sorted(bw), "bb80": sorted(bb80)}
 
 
 def _compute_us_signals_today(prices: pd.Series) -> dict:
     """당일 미국 종목 매수 신호 여부 계산."""
     bw_today = False
+    bb80_today = False
 
     if len(prices) >= 20:
         ma20 = prices.rolling(20).mean()
@@ -114,7 +117,14 @@ def _compute_us_signals_today(prices: pd.Series) -> dict:
         if not pd.isna(bw.iloc[-1]):
             bw_today = bool(bw.iloc[-1] <= 0.15)
 
-    return {"bw_today": bw_today}
+    if len(prices) >= 80:
+        ma80 = prices.rolling(80).mean()
+        std80 = prices.rolling(80).std()
+        lower80 = ma80 - 2 * std80
+        if not pd.isna(lower80.iloc[-1]):
+            bb80_today = bool(prices.iloc[-1] <= lower80.iloc[-1])
+
+    return {"bw_today": bw_today, "bb80_today": bb80_today}
 
 
 def _build_stock_data(added_date: str, prices, buy_signals: dict, is_us: bool = False) -> dict:
@@ -153,6 +163,7 @@ def _build_stock_data(added_date: str, prices, buy_signals: dict, is_us: bool = 
         us_sigs = _compute_us_signals_today(prices)
         result["buy_signals"] = {
             "bw": [today_str] if us_sigs["bw_today"] else [],
+            "bb80": [today_str] if us_sigs["bb80_today"] else [],
         }
 
     return result
