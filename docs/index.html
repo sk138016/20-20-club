@@ -86,6 +86,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",san
 .maru-details span{display:flex;align-items:center;gap:4px}
 .maru-updated{font-size:11px;color:#aaa;margin-top:8px}
 .maru-neg-list{font-size:11px;color:#777;margin-top:6px}
+.kospi-active .maru-dot{background:#1565c0}
+.kospi-active .maru-label{color:#1565c0}
+.kospi-inactive .maru-dot{background:#9e9e9e}
+.kospi-inactive .maru-label{color:#9e9e9e}
 
 /* ── Sub-tabs ────────────────────────────────── */
 .sub-tab-bar{display:flex;gap:6px;padding:12px 16px 0;border-bottom:1px solid #f1f5f9}
@@ -220,6 +224,14 @@ tr.r-growth td:first-child{border-left:3px solid #f9a825;padding-left:9px}
   <div class="card">
     <div class="card-header hdr-dark">📊 나스닥 마삼룰</div>
     <div class="maru-card" id="maru-content">
+      <div class="v-muted" style="font-size:13px">데이터 로딩 중...</div>
+    </div>
+  </div>
+
+  <!-- KOSPI 주봉 RSI+MACD -->
+  <div class="card">
+    <div class="card-header hdr-blue">📊 KOSPI 주봉 RSI+MACD</div>
+    <div class="maru-card" id="kospi-rsi-content">
       <div class="v-muted" style="font-size:13px">데이터 로딩 중...</div>
     </div>
   </div>
@@ -487,6 +499,30 @@ async function ghPutWatchlist(content,sha){
 // ── Watchlist display ────────────────────────
 let wlData={kr:[],us:[]};
 
+// ── Stock name lookup map (code/ticker → name) ──
+let stockNameMap=null;
+async function ensureStockNameMap(){
+  if(stockNameMap)return;
+  stockNameMap={kr:{},us:{}};
+  try{
+    const idx=await fetchJSON('./data/club/index.json');
+    const d=idx.dates?.[0];
+    if(d){
+      const club=await fetchJSON(`./data/club/${d}.json`);
+      (club.kr||[]).forEach(r=>{if(r.stock_code&&r.corp_name)stockNameMap.kr[r.stock_code]=r.corp_name;});
+      (club.us||[]).forEach(r=>{if(r.symbol&&r.corp_name)stockNameMap.us[r.symbol]=r.corp_name;});
+    }
+  }catch(e){}
+  try{
+    const idx=await fetchJSON('./data/signals/index.json');
+    const d=idx.dates?.[0];
+    if(d){
+      const sig=await fetchJSON(`./data/signals/${d}.json`);
+      ['A','B','C'].forEach(k=>(sig[k]||[]).forEach(r=>{if(r.code&&r.name)stockNameMap.kr[r.code]=r.name;}));
+    }
+  }catch(e){}
+}
+
 function renderWlTable(type){
   const stocks=wlData[type]||[];
   const el=document.getElementById('wl-table-'+type);
@@ -552,6 +588,17 @@ document.getElementById('btn-add-kr').addEventListener('click',()=>{
   document.getElementById('add-kr-name').value='';
   document.getElementById('add-kr-status').textContent='';
   document.getElementById('modal-add-kr').classList.add('open');
+  ensureStockNameMap();
+});
+document.getElementById('add-kr-code').addEventListener('input',()=>{
+  const raw=document.getElementById('add-kr-code').value.replace(/\D/g,'');
+  if(raw.length===6&&stockNameMap?.kr){
+    const name=stockNameMap.kr[raw];
+    if(name){
+      document.getElementById('add-kr-name').value=name;
+      document.getElementById('add-kr-status').innerHTML='<span style="color:#22c55e">✓ 종목명 자동 완성</span>';
+    }
+  }
 });
 document.getElementById('btn-close-add-kr').addEventListener('click',()=>{
   document.getElementById('modal-add-kr').classList.remove('open');
@@ -589,6 +636,14 @@ document.getElementById('btn-add-us').addEventListener('click',()=>{
   document.getElementById('add-us-name').value='';
   document.getElementById('add-us-status').textContent='';
   document.getElementById('modal-add-us').classList.add('open');
+  ensureStockNameMap();
+});
+document.getElementById('add-us-ticker').addEventListener('blur',()=>{
+  const ticker=document.getElementById('add-us-ticker').value.trim().toUpperCase();
+  if(ticker&&stockNameMap?.us?.[ticker]){
+    document.getElementById('add-us-name').value=stockNameMap.us[ticker];
+    document.getElementById('add-us-status').innerHTML='<span style="color:#22c55e">✓ 종목명 자동 완성</span>';
+  }
 });
 document.getElementById('btn-close-add-us').addEventListener('click',()=>{
   document.getElementById('modal-add-us').classList.remove('open');
@@ -664,11 +719,10 @@ function renderWatchlistSignals(data){
       <th class="c">-12%</th>
       <th class="c">-15%</th>
       <th class="c">BW15%</th>
-      <th class="c">RSI+MACD</th>
     </tr></thead><tbody>`;
     for(const[id,s]of Object.entries(stocks)){
       if(s.error){
-        h+=`<tr><td>${id}</td>${isKr?'<td></td>':''}<td colspan="7" class="v-muted" style="font-size:12px">${s.error}</td></tr>`;
+        h+=`<tr><td>${id}</td>${isKr?'<td></td>':''}<td colspan="6" class="v-muted" style="font-size:12px">${s.error}</td></tr>`;
         continue;
       }
       const mkt=isKr?(s.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>'):'';
@@ -684,7 +738,6 @@ function renderWatchlistSignals(data){
         ${ddCell(dd.dd12,dd.current_pct)}
         ${ddCell(dd.dd15,dd.current_pct)}
         ${sigCell(bs.bw,updDate)}
-        ${sigCell(bs.rsi_macd,updDate)}
       </tr>`;
     }
     h+='</tbody></table>';
@@ -740,6 +793,34 @@ async function loadMaruRule(){
       ${detail}
       ${d.neg3_dates_90d&&d.neg3_dates_90d.length?`<div class="maru-neg-list">최근 90일 -3% 하락일: ${d.neg3_dates_90d.join(', ')}</div>`:''}
       <div class="maru-updated">마지막 업데이트: ${d.updated||'—'}</div>`;
+  }catch(e){
+    el.innerHTML='<div class="v-muted" style="font-size:13px">데이터 없음 (GitHub Actions 첫 실행 후 표시)</div>';
+  }
+}
+
+// ── KOSPI 주봉 RSI+MACD ───────────────────────
+async function loadKospiSignal(){
+  const el=document.getElementById('kospi-rsi-content');
+  try{
+    const d=await fetchJSON('./data/kospi_signal.json');
+    const isActive=d.signal_active===true;
+    const cls=isActive?'kospi-active':'kospi-inactive';
+    const label=isActive?'신호 활성':'비활성';
+    const rsiVal=d.rsi!=null?d.rsi.toFixed(1):'—';
+    const h0=d.macd_h0!=null?d.macd_h0.toFixed(2):'—';
+    const h1=d.macd_h1!=null?d.macd_h1.toFixed(2):'—';
+    const h2=d.macd_h2!=null?d.macd_h2.toFixed(2):'—';
+    const rising=d.macd_rising?'↑':'→';
+    el.innerHTML=`
+      <div class="maru-state ${cls}">
+        <div class="maru-dot"></div>
+        <div class="maru-label">${label}</div>
+      </div>
+      <div class="maru-details">
+        <span>📊 주봉 RSI(14): <strong>${rsiVal}</strong>${isActive?' <span style="color:#c62828">(< 30)</span>':''}</span>
+        <span>📈 MACD 오실레이터: ${h2} → ${h1} → ${h0} ${rising}</span>
+      </div>
+      <div class="maru-updated">신호 조건: 주봉 RSI &lt; 30 + MACD 2봉 연속 상승 &nbsp;|&nbsp; 마지막 업데이트: ${d.updated||'—'}</div>`;
   }catch(e){
     el.innerHTML='<div class="v-muted" style="font-size:13px">데이터 없음 (GitHub Actions 첫 실행 후 표시)</div>';
   }
@@ -902,38 +983,33 @@ function renderClubSignals(data){
   const el=document.getElementById('club-sig-content');
   const {updated='',kr={}}=data||{};
 
-  // Sort by most recent signal
+  // Sort by most recent BW signal
   const rows=Object.entries(kr).map(([code,s])=>{
     const lastBw=s.sig_bw&&s.sig_bw.length?s.sig_bw[s.sig_bw.length-1]:'';
-    const lastC=s.sig_c&&s.sig_c.length?s.sig_c[s.sig_c.length-1]:'';
-    return{code,...s,lastBw,lastC,lastAny:[lastBw,lastC].filter(Boolean).sort().pop()||''};
-  }).sort((a,b)=>b.lastAny.localeCompare(a.lastAny));
+    return{code,...s,lastBw};
+  }).filter(r=>r.lastBw).sort((a,b)=>b.lastBw.localeCompare(a.lastBw));
 
   if(!rows.length){
-    el.innerHTML='<div class="msg">최근 180일 내 신호를 발생시킨 20-20 Club 종목이 없습니다.<div class="msg-hint">신호 조건: BW15% (밴드폭 15% 이하) | RSI+MACD (주봉 RSI<30 + MACD 추세 전환)</div></div>';
+    el.innerHTML='<div class="msg">최근 180일 내 BW15% 신호를 발생시킨 20-20 Club 종목이 없습니다.<div class="msg-hint">신호 조건: BW15% (밴드폭 15% 이하)</div></div>';
     return;
   }
 
-  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 기준: 최근 180일</span><span><span class="meta-dot"></span> 업데이트: ${updated}</span><span><span class="meta-dot"></span> 신호: BW15% | RSI+MACD</span></div>`;
+  let h=`<div class="meta-info"><span><span class="meta-dot"></span> 기준: 최근 180일</span><span><span class="meta-dot"></span> 업데이트: ${updated}</span><span><span class="meta-dot"></span> 신호: BW15%</span></div>`;
   h+=`<div class="card"><div class="card-header hdr-green">📈 20-20 Club 기술적 신호 이력 <span class="cnt">${rows.length}개 종목</span></div>
   <div class="tbl-wrap"><table><thead><tr>
     <th>종목코드</th><th>종목명</th><th class="c">시장</th>
     <th class="c">BW15% (최근일)</th><th class="c">BW15% 횟수</th>
-    <th class="c">RSI+MACD (최근일)</th><th class="c">RSI+MACD 횟수</th>
   </tr></thead><tbody>`;
 
   rows.forEach(r=>{
     const mkt=r.market==='KOSPI'?'<span class="badge b-kospi">KOSPI</span>':'<span class="badge b-kosdaq">KOSDAQ</span>';
     const bwToday=r.lastBw===updated;
-    const cToday=r.lastC===updated;
     h+=`<tr>
       <td class="code">${r.code}</td>
       <td><strong>${r.name}</strong></td>
       <td class="c">${mkt}</td>
       <td class="c sig-cell">${r.lastBw?`<span class="sig-date">${r.lastBw}</span>${bwToday?' <span class="badge b-today">오늘</span>':''}`:' <span class="v-muted">—</span>'}</td>
       <td class="c">${r.sig_bw&&r.sig_bw.length?r.sig_bw.length:'—'}</td>
-      <td class="c sig-cell">${r.lastC?`<span class="sig-date">${r.lastC}</span>${cToday?' <span class="badge b-today">오늘</span>':''}`:' <span class="v-muted">—</span>'}</td>
-      <td class="c">${r.sig_c&&r.sig_c.length?r.sig_c.length:'—'}</td>
     </tr>`;
   });
   h+='</tbody></table></div></div>';
@@ -942,6 +1018,7 @@ function renderClubSignals(data){
 
 // ── Init ─────────────────────────────────────
 loadMaruRule();
+loadKospiSignal();
 loadWatchlist();
 loadWatchlistSignals();
 </script>

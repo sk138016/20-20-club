@@ -2,9 +2,8 @@
 Daily technical signal screener for KOSPI/KOSDAQ stocks.
 
 Conditions:
-  A. [Bandwidth15%이하]            — 일봉 BB(20) 밴드폭 ≤ 15%
+  A. [Bandwidth15%이하]  — 일봉 BB(20) 밴드폭 ≤ 15%
   B. [비활성]
-  C. [RSI<30, MACD OSC 추세 전환] — 주봉 RSI(14) < 30 + MACD 오실레이터 2봉 연속 상승
 """
 
 import json
@@ -28,13 +27,6 @@ BB_SHORT = 20
 BB_LONG = 80
 BB_STD = 2
 BANDWIDTH_MAX = 0.15  # 15%
-
-# RSI / MACD (주봉)
-RSI_PERIOD = 14
-RSI_OVERSOLD = 30
-MACD_FAST = 12
-MACD_SLOW = 26
-MACD_SIGNAL_PERIOD = 9
 
 
 # ---------------------------------------------------------------------------
@@ -62,31 +54,6 @@ def _bb_last(close: pd.Series, period: int, std_mult: float = 2.0):
     if mid == 0:
         return None, None, None
     return upper, lower, (upper - lower) / mid
-
-
-def _rsi_last(close: pd.Series, period: int = 14):
-    """EWM 방식 RSI 마지막 값. 데이터 부족 시 None."""
-    if len(close) < period + 1:
-        return None
-    delta = close.diff()
-    gain = delta.where(delta > 0, 0.0)
-    loss = -delta.where(delta < 0, 0.0)
-    avg_gain = gain.ewm(alpha=1 / period, adjust=False).mean()
-    avg_loss = loss.ewm(alpha=1 / period, adjust=False).mean()
-    rs = avg_gain / (avg_loss + 1e-10)
-    return (100 - 100 / (1 + rs)).iloc[-1]
-
-
-def _macd_hist_last3(close: pd.Series, fast: int = 12, slow: int = 26, signal: int = 9):
-    """MACD 히스토그램 마지막 3개 값 → (h-2, h-1, h0). 부족 시 None."""
-    if len(close) < slow + signal:
-        return None
-    ema_f = close.ewm(span=fast, adjust=False).mean()
-    ema_s = close.ewm(span=slow, adjust=False).mean()
-    hist = (ema_f - ema_s) - (ema_f - ema_s).ewm(span=signal, adjust=False).mean()
-    if len(hist) < 3:
-        return None
-    return hist.iloc[-3], hist.iloc[-2], hist.iloc[-1]
 
 
 # ---------------------------------------------------------------------------
@@ -119,21 +86,12 @@ def _fetch(code: str, start_date: str):
         return None
 
 
-def _to_weekly(df_daily: pd.DataFrame) -> pd.DataFrame:
-    """일봉 → 주봉 리샘플."""
-    return (
-        df_daily.resample("W")
-        .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
-        .dropna(subset=["Close"])
-    )
-
-
 # ---------------------------------------------------------------------------
 # 신호 판별
 # ---------------------------------------------------------------------------
 
 def _check_signals(code: str, name: str, market: str, df: pd.DataFrame) -> dict:
-    """세 가지 조건을 순차 체크. 발동된 조건만 dict에 포함."""
+    """조건 체크. 발동된 조건만 dict에 포함."""
     close = df["Close"]
     signals = {}
 
@@ -146,21 +104,6 @@ def _check_signals(code: str, name: str, market: str, df: pd.DataFrame) -> dict:
         }
 
     # B. 비활성
-
-    # C. 주봉 RSI < 30 + MACD 오실레이터 2봉 연속 상승
-    df_w = _to_weekly(df)
-    if len(df_w) >= 35:
-        w_close = df_w["Close"]
-        rsi = _rsi_last(w_close, RSI_PERIOD)
-        hist3 = _macd_hist_last3(w_close, MACD_FAST, MACD_SLOW, MACD_SIGNAL_PERIOD)
-        if rsi is not None and hist3 is not None:
-            h2, h1, h0 = hist3
-            if rsi < RSI_OVERSOLD and h0 > h1 > h2:
-                signals["C"] = {
-                    "rsi": round(rsi, 1),
-                    "macd_hist": round(h0, 4),
-                    "close": round(close.iloc[-1], 0),
-                }
 
     return signals
 
@@ -214,7 +157,7 @@ def _load_club_codes():
 def run_technical_screener() -> dict:
     """
     KOSPI+KOSDAQ 전종목 기술적 신호 스캔.
-    반환: {"A": [...], "B": [...], "C": [...], "scan_date": str,
+    반환: {"A": [...], "B": [...], "scan_date": str,
            "club_updated": str, "total": int}
     """
     start_date = (datetime.now() - timedelta(days=DAILY_LOOKBACK_DAYS)).strftime("%Y-%m-%d")
@@ -227,7 +170,7 @@ def run_technical_screener() -> dict:
     club_codes, club_updated = _load_club_codes()
     logger.info(f"20-20 Club 캐시: {len(club_codes)}개 (기준일: {club_updated})")
 
-    results: dict[str, list] = {"A": [], "B": [], "C": []}
+    results: dict[str, list] = {"A": [], "B": []}
     lock = threading.Lock()
 
     def worker(row):
@@ -260,12 +203,12 @@ def run_technical_screener() -> dict:
     for key in results:
         results[key].sort(key=lambda x: (not x["is_2020_club"], x["code"]))
 
-    count_a, count_b, count_c = len(results["A"]), len(results["B"]), len(results["C"])
-    logger.info(f"스캔 완료 — A: {count_a}개 | B: {count_b}개 | C: {count_c}개")
+    count_a, count_b = len(results["A"]), len(results["B"])
+    logger.info(f"스캔 완료 — A: {count_a}개 | B: {count_b}개")
 
     return {
         **results,
         "scan_date": scan_date,
         "club_updated": club_updated or "(미업데이트)",
-        "total": count_a + count_b + count_c,
+        "total": count_a + count_b,
     }

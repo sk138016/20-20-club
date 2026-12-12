@@ -67,7 +67,7 @@ def _save_signals_for_web(signals: dict) -> None:
 
 
 def _update_club_signals_summary(signals: dict, docs_dir: Path) -> None:
-    """20-20 Club 종목의 신호 이력을 누적 갱신 (최근 180일 보관)."""
+    """20-20 Club 종목의 BW 신호 이력을 누적 갱신 (최근 180일 보관)."""
     summary_path = docs_dir / "club_signals_summary.json"
     date_str = signals["scan_date"]
 
@@ -77,7 +77,7 @@ def _update_club_signals_summary(signals: dict, docs_dir: Path) -> None:
     else:
         summary = {"updated": "", "kr": {}}
 
-    def _add_signal(key: str, entries: list, signal_key: str):
+    def _add_signal(entries: list, signal_key: str):
         for entry in entries:
             if not entry.get("is_2020_club"):
                 continue
@@ -87,21 +87,22 @@ def _update_club_signals_summary(signals: dict, docs_dir: Path) -> None:
                     "name": entry["name"],
                     "market": entry.get("market", ""),
                     "sig_bw": [],
-                    "sig_c": [],
                 }
-            lst = summary["kr"][code][signal_key]
+            lst = summary["kr"][code].get(signal_key, [])
+            summary["kr"][code][signal_key] = lst
             if date_str not in lst:
                 lst.append(date_str)
 
-    _add_signal("A", signals.get("A", []), "sig_bw")
-    _add_signal("C", signals.get("C", []), "sig_c")
+    _add_signal(signals.get("A", []), "sig_bw")
 
     # 180일 이전 항목 제거
     cutoff = (datetime.now() - timedelta(days=180)).strftime("%Y-%m-%d")
     for code in list(summary["kr"].keys()):
-        summary["kr"][code]["sig_bw"] = [d for d in summary["kr"][code]["sig_bw"] if d >= cutoff]
-        summary["kr"][code]["sig_c"] = [d for d in summary["kr"][code]["sig_c"] if d >= cutoff]
-        if not summary["kr"][code]["sig_bw"] and not summary["kr"][code]["sig_c"]:
+        summary["kr"][code]["sig_bw"] = [d for d in summary["kr"][code].get("sig_bw", []) if d >= cutoff]
+        # 기존 sig_c 데이터도 함께 정리 (자연 만료)
+        if "sig_c" in summary["kr"][code]:
+            summary["kr"][code]["sig_c"] = [d for d in summary["kr"][code]["sig_c"] if d >= cutoff]
+        if not summary["kr"][code].get("sig_bw") and not summary["kr"][code].get("sig_c"):
             del summary["kr"][code]
 
     summary["updated"] = date_str
@@ -119,28 +120,29 @@ def main():
 
     from technical_screener import run_technical_screener
 
+    signals = None
     try:
         signals = run_technical_screener()
     except Exception as e:
         logger.error(f"기술적 신호 스캔 실패: {e}", exc_info=True)
-        logger.error("스캐너 실패 — 오늘 실행 건너뜀")
-        return
+        logger.warning("스캐너 실패 — 신호 데이터 저장 건너뜀, 나머지 작업 계속")
 
-    if signals["total"] == 0:
-        logger.info("오늘 발동된 신호 없음 — 스캔 기록은 저장")
-    else:
-        logger.info(
-            f"신호 발견 — A: {len(signals['A'])}개 | B: {len(signals['B'])}개 | C: {len(signals['C'])}개"
-        )
+    if signals is not None:
+        if signals["total"] == 0:
+            logger.info("오늘 발동된 신호 없음 — 스캔 기록은 저장")
+        else:
+            logger.info(
+                f"신호 발견 — A: {len(signals['A'])}개 | B: {len(signals['B'])}개"
+            )
 
-    docs_dir = Path("docs/data/signals")
+        docs_dir = Path("docs/data/signals")
 
-    _save_signals_for_web(signals)
+        _save_signals_for_web(signals)
 
-    try:
-        _update_club_signals_summary(signals, docs_dir.parent)
-    except Exception as e:
-        logger.warning(f"club_signals_summary 갱신 실패 (무시): {e}")
+        try:
+            _update_club_signals_summary(signals, docs_dir.parent)
+        except Exception as e:
+            logger.warning(f"club_signals_summary 갱신 실패 (무시): {e}")
 
     logger.info("NASDAQ 마삼룰 데이터 취득 중...")
     try:
@@ -149,6 +151,13 @@ def main():
     except Exception as e:
         logger.warning(f"NASDAQ 데이터 취득 실패 (무시): {e}")
 
+    logger.info("KOSPI RSI+MACD 신호 취득 중...")
+    try:
+        from kospi_fetcher import fetch_and_save_kospi_signal
+        fetch_and_save_kospi_signal()
+    except Exception as e:
+        logger.warning(f"KOSPI 신호 취득 실패 (무시): {e}")
+
     logger.info("관심종목 신호 계산 중...")
     try:
         from run_watchlist_signals import run_watchlist_signals
@@ -156,8 +165,9 @@ def main():
     except Exception as e:
         logger.warning(f"관심종목 신호 계산 실패 (무시): {e}")
 
+    total = signals["total"] if signals else 0
     logger.info("=" * 60)
-    logger.info(f"완료. 총 {signals['total']}개 신호 웹 저장")
+    logger.info(f"완료. 총 {total}개 신호 웹 저장")
     logger.info("=" * 60)
 
 

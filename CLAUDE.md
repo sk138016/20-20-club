@@ -171,15 +171,25 @@ GitHub Secrets 필수 등록 (Settings → Secrets and variables → Actions):
 - `DART_API_KEY` 불필요 — FDR(FinanceDataReader)만 사용
 - GitHub Secrets: `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `RECIPIENT_EMAIL`
 
-### 기술적 신호 조건
+### 개별 종목 기술적 신호 조건
 
 | 조건 이름 | 설명 |
 |-----------|------|
-| **[Bandwidth15%이하, 상단터치]** | 일봉 볼린저밴드(20일, 2σ) 밴드폭 ≤ 15% + 종가 ≥ 상단선 |
-| **[포카라 80일 BB, 하방터치]** | 일봉 볼린저밴드(80일, 2σ) 종가 ≤ 하단선 |
-| **[RSI<30, MACD OSC 추세 전환]** | 주봉 RSI(14) < 30 + MACD 오실레이터(12,26,9) 2봉 연속 상승 |
+| **[Bandwidth15%이하]** | 일봉 볼린저밴드(20일, 2σ) 밴드폭 ≤ 15% |
+| **[포카라 80일 BB, 하방터치]** | 일봉 볼린저밴드(80일, 2σ) 종가 ≤ 하단선 (비활성) |
 
 20-20 Club 등재 종목에는 `★ 20-20` 뱃지 표시.
+
+### KOSPI 시장 신호 (`kospi_fetcher.py`)
+
+KOSPI 지수 주봉 기준 시장 과매도 + 반등 신호. 대시보드 관심종목 탭에 표시.
+
+| 신호 | 설명 |
+|------|------|
+| **[KOSPI RSI+MACD]** | KOSPI 주봉 RSI(14) < 30 + MACD 오실레이터(12,26,9) 2봉 연속 상승 |
+
+- FDR `1001` (KOSPI 지수) 2년치 일봉 → 주봉 리샘플
+- 결과: `docs/data/kospi_signal.json`
 
 ### 20-20 Club 캐시 (`data/2020_club.json`)
 
@@ -188,9 +198,12 @@ GitHub Secrets 필수 등록 (Settings → Secrets and variables → Actions):
 
 ### 스크리닝 파라미터 (`technical_screener.py`)
 
-- 데이터 수집: FDR 일봉 310일치 → 조건 A/B는 일봉 직접 사용, 조건 C는 주봉 리샘플
+- 데이터 수집: FDR 일봉 310일치 → 조건 A/B는 일봉 직접 사용
 - 병렬 처리: `TECH_MAX_WORKERS = 15` (DART보다 rate limit 여유)
-- 주봉 MACD 조건: `hist[-1] > hist[-2] > hist[-3]` (2봉 연속 상승)
+
+### `run_daily_signals.py` 오류 처리
+
+스캐너(`run_technical_screener`) 실패 시에도 NASDAQ 마삼룰, KOSPI 신호, 관심종목 가격/DD 업데이트는 계속 실행됨 (조기 종료 없음).
 
 ## 스로틀링 설정
 

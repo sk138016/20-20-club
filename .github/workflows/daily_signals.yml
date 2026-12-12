@@ -34,7 +34,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/data/signals/ 2>/dev/null || true
-          git add docs/data/watchlist_signals.json docs/data/nasdaq_rule.json docs/data/club_signals_summary.json 2>/dev/null || true
+          git add docs/data/watchlist_signals.json docs/data/nasdaq_rule.json docs/data/kospi_signal.json docs/data/club_signals_summary.json 2>/dev/null || true
           git diff --staged --quiet || (
             git commit -m "chore: update technical signals web data [skip ci]" &&
             git push

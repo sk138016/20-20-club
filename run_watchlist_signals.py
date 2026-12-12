@@ -82,11 +82,11 @@ def _find_crossings(prices: pd.Series, peak: pd.Series, threshold: float) -> lis
 
 def _scan_kr_signal_history(code: str) -> dict:
     """최근 HISTORY_DAYS일치 신호 파일에서 종목 등장 이력 반환."""
-    bw, rsi_macd = [], []
+    bw = []
     cutoff = (datetime.now() - timedelta(days=HISTORY_DAYS)).strftime("%Y-%m-%d")
 
     if not SIGNALS_DIR.exists():
-        return {"bw": [], "rsi_macd": []}
+        return {"bw": []}
 
     for json_file in sorted(SIGNALS_DIR.glob("????-??-??.json"), reverse=True):
         date_str = json_file.stem
@@ -97,18 +97,15 @@ def _scan_kr_signal_history(code: str) -> dict:
                 data = json.load(f)
             if any(e.get("code") == code for e in data.get("A", [])):
                 bw.append(date_str)
-            if any(e.get("code") == code for e in data.get("C", [])):
-                rsi_macd.append(date_str)
         except Exception:
             continue
 
-    return {"bw": sorted(bw), "rsi_macd": sorted(rsi_macd)}
+    return {"bw": sorted(bw)}
 
 
 def _compute_us_signals_today(prices: pd.Series) -> dict:
     """당일 미국 종목 매수 신호 여부 계산."""
     bw_today = False
-    rsi_macd_today = False
 
     if len(prices) >= 20:
         ma20 = prices.rolling(20).mean()
@@ -117,25 +114,7 @@ def _compute_us_signals_today(prices: pd.Series) -> dict:
         if not pd.isna(bw.iloc[-1]):
             bw_today = bool(bw.iloc[-1] <= 0.15)
 
-    weekly = prices.resample("W").last().dropna()
-    if len(weekly) >= 35:
-        delta = weekly.diff()
-        gain = delta.where(delta > 0, 0.0)
-        loss = -delta.where(delta < 0, 0.0)
-        avg_g = gain.ewm(alpha=1 / 14, adjust=False).mean()
-        avg_l = loss.ewm(alpha=1 / 14, adjust=False).mean()
-        rsi = 100 - 100 / (1 + avg_g / (avg_l + 1e-10))
-
-        ema_f = weekly.ewm(span=12, adjust=False).mean()
-        ema_s = weekly.ewm(span=26, adjust=False).mean()
-        hist = (ema_f - ema_s) - (ema_f - ema_s).ewm(span=9, adjust=False).mean()
-
-        if len(hist) >= 3:
-            h2, h1, h0 = hist.iloc[-3], hist.iloc[-2], hist.iloc[-1]
-            if not any(pd.isna(x) for x in [rsi.iloc[-1], h0, h1, h2]):
-                rsi_macd_today = bool(rsi.iloc[-1] < 30 and h0 > h1 > h2)
-
-    return {"bw_today": bw_today, "rsi_macd_today": rsi_macd_today}
+    return {"bw_today": bw_today}
 
 
 def _build_stock_data(added_date: str, prices, buy_signals: dict, is_us: bool = False) -> dict:
@@ -174,7 +153,6 @@ def _build_stock_data(added_date: str, prices, buy_signals: dict, is_us: bool = 
         us_sigs = _compute_us_signals_today(prices)
         result["buy_signals"] = {
             "bw": [today_str] if us_sigs["bw_today"] else [],
-            "rsi_macd": [today_str] if us_sigs["rsi_macd_today"] else [],
         }
 
     return result
